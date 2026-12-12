@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-export PATH=/usr/lib/swift/usr/bin:$HOME/.local/bin:$PATH
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export PATH="$HOME/.local/opt/swift-6.4.3/usr/bin:/usr/lib/swift/usr/bin:$HOME/.local/bin:$PATH"
 umask 077
 read -r CTC_HOST CTC_TEAM < <(python - <<'PY'
 from pathlib import Path
