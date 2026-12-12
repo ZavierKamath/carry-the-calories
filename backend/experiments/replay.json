@@ -1,0 +1,22 @@
+[
+  ["piper/compound", "Two tablespoons of peanut butter and one cup of chocolate milk.", [["peanut butter", 2, "tbsp"], ["chocolate milk", 1, "cup"]]],
+  ["piper/fraction", "One and a half cups of cooked rice, a quarter cup of peas, and two teaspoons of olive oil.", [["cooked rice", 1.5, "cup"], ["peas", 0.25, "cup"], ["olive oil", 2, "tsp"]]],
+  ["piper/fruit", "100 grams of apple, 200 grams of bananas, half of a typical recette potato, one third cup of flour.", [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"], ["flour", 0.333, "cup"]]],
+  ["piper/late", "Two slices of toast with a tablespoon of butter. Actually make that three slices of toast.", [["toast", 3, "slice"], ["butter", 1, "tbsp"]]],
+  ["piper/noise", "I might have pizza later. I didn't have breakfast.", []],
+  ["piper/repeat", "One banana before my run and another banana after.", [["banana", 1, "each"], ["banana", 1, "each"]]],
+  ["piper/revise", "I ate two eggs, actually three eggs, and a slice of toast, no butter.", [["egg", 3, "each"], ["toast", 1, "slice"]]],
+  ["piper/simple", "Two eggs and three strips of bacon.", [["egg", 2, "each"], ["bacon", 3, "strip"]]],
+  ["piper/tail", "two hundred grams of Greek yogurt and one tablespoon of.", [["greek yogurt", 200, "g"]]],
+  ["piper/undo", "A cup of rice and a hundred grams of chicken. Cratch the rice. Add half an avocado.", [["chicken", 100, "g"], ["avocado", 0.5, "each"]]],
+  ["piper/unit", "One hundred grams of chicken, sorry, one hundred and fifty grams and two carrots.", [["chicken", 150, "g"], ["carrot", 2, "each"]]],
+  ["piper/unknown", "Some oatmeal and a glass of orange juice.", [["oatmeal", null, null], ["orange juice", 1, "glass"]]],
+  ["human/biscuit", "One cup of Pillsbury's Best, half a teaspoon of salt, two teaspoons of baking powder, one tablespoon of cold butter, and half a cup of milk,", [["flour", 1, "cup"], ["salt", 0.5, "tsp"], ["baking powder", 2, "tsp"], ["butter", 1, "tbsp"], ["milk", 0.5, "cup"]]],
+  ["human/cake", "one cup of sugar, two eggs, half a cup of hot water, one and a quarter cups of Pillsbury's Best, one and a half teaspoons of baking powder, a pinch of salt, and half a teaspoon of vanilla", [["sugar", 1, "cup"], ["egg", 2, "each"], ["water", 0.5, "cup"], ["flour", 1.25, "cup"], ["baking powder", 1.5, "tsp"], ["salt", 1, "pinch"], ["vanilla", 0.5, "tsp"]]],
+  ["human/chocolate", "Six people use one quart of milk, two ounces of Walter Baker and Co's premium number one chocolate, one tablespoon of cornstarch, three tablespoons of sugar, and two tablespoons of hot water.", [["milk", 1, "quart"], ["chocolate", 2, "oz"], ["cornstarch", 1, "tbsp"], ["sugar", 3, "tbsp"], ["water", 2, "tbsp"]]],
+  ["human/salad", "dressing egg yolk one cooking or olive oil lemon juice salt sugar one tablespoonful.", [["egg yolk", 1, "each"], ["cooking or olive oil", null, null], ["lemon juice", null, null], ["salt", null, null], ["sugar", 1, "tbsp"]]],
+  ["split/biscuit", "One cup of Pillsbury's Best, half a teaspoon of salt, two teaspoon Teaspoons of baking powder, one tablespoon of cold butter, and Half a cup of milk.", [["flour", 1, "cup"], ["salt", 0.5, "tsp"], ["baking powder", 2, "tsp"], ["butter", 1, "tbsp"], ["milk", 0.5, "cup"]]],
+  ["split/cake", "One cup of sugar, two eggs, half a cup of hot water. One and a quarter cups of Pillsbury's Best, one and a half teaspoons of baking powder, A pinch of salt, and half a teaspoon of vanilla.", [["sugar", 1, "cup"], ["egg", 2, "each"], ["water", 0.5, "cup"], ["flour", 1.25, "cup"], ["baking powder", 1.5, "tsp"], ["salt", 1, "pinch"], ["vanilla", 0.5, "tsp"]]],
+  ["split/chocolate", "Six people use one quart of milk, two ounces of Walter Baker and Co's premium number one chocolate, one ounce. One tablespoon of cornstarch, three tablespoons of sugar, and two tablespoons of hot.", [["milk", 1, "quart"], ["chocolate", 2, "oz"], ["cornstarch", 1, "tbsp"], ["sugar", 3, "tbsp"], ["water", 2, "tbsp"]]],
+  ["split/salad", "dressing egg, yolk, one, cooking or olive oil, lemon juice, salt, sugar. One tablespoonful.", [["egg yolk", 1, "each"], ["cooking or olive oil", null, null], ["lemon juice", null, null], ["salt", null, null], ["sugar", 1, "tbsp"]]]
+]

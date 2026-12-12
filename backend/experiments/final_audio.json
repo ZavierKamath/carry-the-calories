@@ -1,0 +1,14 @@
+{
+  "cancel": "I was going to have a ham sandwich. Actually I skipped lunch. Don't log anything.",
+  "container": "I ate half of a four hundred gram tub of cottage cheese, plus a teaspoon of honey.",
+  "fraction": "A third of a cup of oats and three quarters of a cup of milk. Wait, those measurements were the other way around.",
+  "referent": "A hundred grams of blueberries and a hundred grams of strawberries, double just the second one.",
+  "repair": "I had two bowls of tomato soup. Sorry, just one bowl and four crackers. Add an apple too.",
+  "replace": "One cup of milk and one scoop of protein powder. Sorry, replace the milk with half a cup of almond milk. Keep the powder.",
+  "restore": "An egg, a pear, and two slices of toast. Scratch the pear. Actually put the pear back. It was the egg I didn't eat.",
+  "scope": "I packed two apples and three bananas. I only ate one of each. My sister had the rest.",
+  "split": "I split a pizza evenly with my friend. It had eight slices. I left one of my slices on the plate.",
+  "subtract": "I weighed out 200 grams of yogurt. I didn't finish it. There were 40 grams left.",
+  "unknown": "I had some hummus with four carrots, I don't know how much hummus.",
+  "yield": "I cooked 600 grams of chicken for three equal portions and ate one portion with a cup of rice."
+}

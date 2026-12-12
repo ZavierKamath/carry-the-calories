@@ -1,0 +1,8 @@
+# Only internet egress on the single NIC. IAP administration uses private IPv4.
+destroy table ip6 carry_egress
+table ip6 carry_egress {
+  chain outbound {
+    type filter hook postrouting priority 100; policy accept;
+    oifname "ens4" ip6 daddr 2000::/3 quota over 4000000000 bytes drop
+  }
+}

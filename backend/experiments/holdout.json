@@ -1,0 +1,10 @@
+[
+ ["h1","A bowl of soup, no, skip that, just two pears.",[["pear",2,"each"]]],
+ ["h2","One hundred and twenty grams of cooked chicken breast, a half cup of black beans and one small tortilla.",[["cooked chicken breast",120,"g"],["black bean",0.5,"cup"],["small tortilla",1,"each"]]],
+ ["h3","I had one cup of coffee with two tablespoons of whole milk and no sugar.",[["coffee",1,"cup"],["whole milk",2,"tbsp"]]],
+ ["h4","I made four pancakes but I only ate two.",[["pancake",2,"each"]]],
+ ["h5","Two hundred grams of salmon and two hundred grams of",[["salmon",200,"g"]]],
+ ["h6","Three quarters of a cup of plain yogurt and a teaspoon of honey.",[["plain yogurt",0.75,"cup"],["honey",1,"tsp"]]],
+ ["h7","An apple and a banana. Remove the apple and add two oranges.",[["banana",1,"each"],["orange",2,"each"]]],
+ ["h8","My friend had three eggs. I had one egg and two slices of sourdough toast.",[["egg",1,"each"],["sourdough toast",2,"slice"]]]
+]

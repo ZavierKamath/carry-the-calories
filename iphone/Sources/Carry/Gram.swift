@@ -1,0 +1,169 @@
+import SwiftUI
+
+enum GramRole { case idle, chef, listening, review }
+
+struct Gram: View {
+  var smiling = false
+  var role: GramRole = .idle
+  var corrected = false
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var wink = false
+  @State private var taps = 0
+
+  var body: some View {
+    Image(uiImage: UIImage(data: Local.gram)!).resizable().scaledToFit()
+      .overlay {
+        // Cover just the eyes in the 460 × 400 illustration, leaving the cheeks intact.
+        Canvas { ctx, size in
+          ctx.scaleBy(x: size.width / 460, y: size.height / 400)
+          for eye in [CGPoint(x: 195, y: 195), CGPoint(x: 278, y: 205)] {
+            if smiling || ((wink || corrected) && eye.x < 220) {
+              ctx.fill(
+                Path(ellipseIn: CGRect(x: eye.x - 13, y: eye.y - 16, width: 26, height: 32)),
+                with: .color(Color(red: 0.94, green: 0.9, blue: 0.83)))
+              var lid = Path()
+              lid.move(to: CGPoint(x: eye.x - 10, y: eye.y + 3))
+              lid.addQuadCurve(
+                to: CGPoint(x: eye.x + 10, y: eye.y + 4), control: CGPoint(x: eye.x, y: eye.y - 10))
+              ctx.stroke(lid, with: .color(.ink), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+            }
+          }
+          let dark = GraphicsContext.Shading.color(.ink)
+          let stroke = StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round)
+          switch role {
+          case .listening:
+            var band = Path()
+            band.move(to: CGPoint(x: 119, y: 191))
+            band.addCurve(
+              to: CGPoint(x: 388, y: 202), control1: CGPoint(x: 123, y: 3),
+              control2: CGPoint(x: 386, y: 13))
+            ctx.stroke(band, with: dark, style: stroke)
+            for point in [CGPoint(x: 101, y: 153), CGPoint(x: 354, y: 174)] {
+              let pad = Path(
+                roundedRect: CGRect(origin: point, size: CGSize(width: 55, height: 90)),
+                cornerRadius: 24)
+              ctx.fill(pad, with: .color(.pencil))
+              ctx.stroke(pad, with: dark, style: stroke)
+            }
+          case .review:
+            var glasses = Path()
+            glasses.addEllipse(in: CGRect(x: 152, y: 159, width: 78, height: 78))
+            glasses.addEllipse(in: CGRect(x: 245, y: 168, width: 78, height: 78))
+            for (a, b) in [
+              (CGPoint(x: 130, y: 175), CGPoint(x: 152, y: 188)),
+              (CGPoint(x: 230, y: 197), CGPoint(x: 245, y: 198)),
+              (CGPoint(x: 323, y: 205), CGPoint(x: 365, y: 187)),
+            ] {
+              glasses.move(to: a)
+              glasses.addLine(to: b)
+            }
+            ctx.stroke(glasses, with: .color(.pencil), style: stroke)
+          case .chef:
+            // Both ends of the brim sit inside the head outline in Gram.png.
+            var hat = Path()
+            hat.move(to: CGPoint(x: 178, y: 143))
+            hat.addLine(to: CGPoint(x: 174, y: 98))
+            hat.addCurve(
+              to: CGPoint(x: 222, y: 35), control1: CGPoint(x: 115, y: 61),
+              control2: CGPoint(x: 169, y: 0))
+            hat.addCurve(
+              to: CGPoint(x: 320, y: 42), control1: CGPoint(x: 243, y: -2),
+              control2: CGPoint(x: 304, y: 3))
+            hat.addCurve(
+              to: CGPoint(x: 344, y: 112), control1: CGPoint(x: 377, y: 22),
+              control2: CGPoint(x: 394, y: 94))
+            hat.addLine(to: CGPoint(x: 334, y: 154))
+            hat.addCurve(
+              to: CGPoint(x: 178, y: 143), control1: CGPoint(x: 294, y: 132),
+              control2: CGPoint(x: 222, y: 123))
+            hat.closeSubpath()
+            ctx.fill(hat, with: .color(.paper))
+            hat.move(to: CGPoint(x: 176, y: 113))
+            hat.addCurve(
+              to: CGPoint(x: 341, y: 125), control1: CGPoint(x: 223, y: 93),
+              control2: CGPoint(x: 296, y: 103))
+            ctx.stroke(hat, with: dark, style: stroke)
+          case .idle: break
+          }
+        }
+      }
+      .rotationEffect(.degrees(!still && wink ? -8 : 0), anchor: .bottomLeading)
+      .animation(.spring(duration: 0.3), value: wink)
+      .onTapGesture { taps += 1 }
+      .task(id: taps) {
+        guard taps > 0 else { return }
+        wink = true
+        do { try await Task.sleep(for: .milliseconds(390)) } catch { return }
+        wink = false
+      }
+      .accessibilityLabel("Gram").accessibilityHint("Tap for a wink")
+  }
+}
+
+/// The line finishes at the pencil point, 10% across and 86% down Gram.png.
+struct PencilLine: View {
+  var transcript: String? = nil
+  var checking = false
+  var saved = false
+  var role: GramRole = .idle
+  var corrected = false
+  var hideGram = false
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var working = false
+  @State private var writing = false
+  private var width: CGFloat { role == .review ? 86 : 100 }
+  private var words: [Substring] {
+    Array((transcript ?? "").split(whereSeparator: \.isWhitespace).suffix(12))
+  }
+
+  var body: some View {
+    GeometryReader { geo in
+      let end = geo.size.width - width * 0.9
+      let y = geo.size.height - width * 0.12
+      let nib = UnitPoint(x: 0.1, y: 0.86)
+      Path { p in
+        p.move(to: CGPoint(x: 0, y: y + 2))
+        if transcript != nil {
+          let step = min(19, end / 12)
+          for (index, word) in words.enumerated() {
+            let x = CGFloat(index) * step
+            let h = CGFloat(min(15, word.count * 2 + 3))
+            p.addCurve(
+              to: CGPoint(x: x + step, y: y), control1: CGPoint(x: x + step * 0.65, y: y - 2 * h),
+              control2: CGPoint(x: x + step * 0.25, y: y + h))
+          }
+        } else {
+          p.addQuadCurve(to: CGPoint(x: end + 1, y: y), control: CGPoint(x: end * 0.45, y: y - 5))
+          if saved || corrected {
+            p.move(to: CGPoint(x: end - 44, y: y - 16))
+            p.addLine(to: CGPoint(x: end - 36, y: y - 8))
+            p.addQuadCurve(
+              to: CGPoint(x: end - 15, y: y - 29), control: CGPoint(x: end - 27, y: y - 21))
+          }
+        }
+        if transcript != nil { p.addLine(to: CGPoint(x: end + 2, y: y)) }
+      }.stroke(Color.pencil, style: StrokeStyle(lineWidth: 2.3, lineCap: .round, lineJoin: .round))
+      Gram(smiling: saved, role: role, corrected: corrected).frame(width: width)
+        .opacity(hideGram ? 0 : 1)
+        .rotationEffect(.degrees(!still && corrected ? -12 : 0), anchor: nib)
+        .animation(.spring(duration: 0.34), value: corrected)
+        .rotationEffect(.degrees(still ? 0 : working ? -9 : writing ? 6 : 0), anchor: nib)
+        .scaleEffect(saved && !still ? 1.09 : 1, anchor: nib)
+        .animation(.spring(duration: 0.42, bounce: 0.45), value: saved)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+    }
+    .task(id: transcript) {
+      guard !still, let transcript, !transcript.isEmpty else { return }
+      withAnimation(.easeOut(duration: 0.09)) { writing = true }
+      do { try await Task.sleep(for: .milliseconds(110)) } catch { return }
+      withAnimation(.spring(duration: 0.26)) { writing = false }
+    }
+    .task(id: checking && !still) {
+      guard checking && !still else {
+        working = false
+        return
+      }
+      withAnimation(.easeInOut(duration: 0.27).repeatForever()) { working = true }
+    }
+  }
+}

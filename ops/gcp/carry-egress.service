@@ -1,0 +1,10 @@
+[Unit]
+Description=Carry VM outbound traffic guard
+Before=tailscaled.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/carry/egress.nft
+
+[Install]
+WantedBy=multi-user.target

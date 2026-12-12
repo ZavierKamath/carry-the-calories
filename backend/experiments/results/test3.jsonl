@@ -1,0 +1,8 @@
+{"case": "h4", "ok": true, "rows": [["pancake", 2, "each"]], "seconds": 0.57, "cost": 0.000122}
+{"case": "h1", "ok": true, "rows": [["pear", 2, "each"]], "seconds": 0.69, "cost": 0.00012125}
+{"case": "h3", "ok": true, "rows": [["coffee", 1, "cup"], ["whole milk", 2, "tbsp"]], "seconds": 0.75, "cost": 0.00012775}
+{"case": "h2", "ok": false, "rows": [["cooked chicken breast", 120, "g"], ["black beans", 0.5, "cup"], ["tortilla", 1, "each"]], "seconds": 0.77, "cost": 0.00015425}
+{"case": "h5", "ok": true, "rows": [["salmon", 200, "g"]], "seconds": 0.57, "cost": 0.00012325}
+{"case": "h8", "ok": false, "rows": [["egg", 3, "each"], ["egg", 1, "each"], ["sourdough toast", 2, "slice"]], "seconds": 0.62, "cost": 0.000146}
+{"case": "h7", "ok": true, "rows": [["banana", 1, "each"], ["orange", 2, "each"]], "seconds": 0.82, "cost": 0.00012425}
+{"case": "h6", "ok": true, "rows": [["plain yogurt", 0.75, "cup"], ["honey", 1, "tsp"]], "seconds": 1.13, "cost": 0.00015725}

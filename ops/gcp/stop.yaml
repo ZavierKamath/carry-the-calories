@@ -1,0 +1,27 @@
+main:
+  params: [event]
+  steps:
+    - read_message:
+        assign:
+          - msg: ${event.data.message}
+    - check_budget:
+        switch:
+          - condition: ${map.get(msg, ["attributes", "budgetId"]) != sys.get_env("BUDGET_ID")}
+            return: unrelated
+    - read_report:
+        assign:
+          - report: ${json.decode(base64.decode(msg.data))}
+    - check_cost:
+        switch:
+          - condition: ${report.currencyCode != "USD" or report.costAmount < 5}
+            return: below-threshold
+    - shutdown:
+        try:
+          call: http.post
+          args:
+            url: ${"https://compute.googleapis.com/compute/v1/projects/" + sys.get_env("GOOGLE_CLOUD_PROJECT_ID") + "/zones/us-central1-a/instances/carry-api/stop"}
+            auth:
+              type: OAuth2
+        retry: ${http.default_retry_non_idempotent}
+    - done:
+        return: requested-stop

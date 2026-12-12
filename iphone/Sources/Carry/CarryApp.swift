@@ -1,0 +1,370 @@
+import AppIntents
+import SwiftUI
+
+extension Color {
+  static let paper = Color(red: 1, green: 0.988, blue: 0.957)
+  static let ink = Color(red: 0.16, green: 0.15, blue: 0.12)
+  static let pencil = Color(red: 0.16, green: 0.33, blue: 0.8)
+  static let rust = Color(red: 0.75, green: 0.3, blue: 0.18)
+  static let rule = Color(red: 0.83, green: 0.86, blue: 0.88)
+  static let muted = Color(red: 0.43, green: 0.42, blue: 0.39)
+}
+func written(_ size: CGFloat) -> Font { .custom("Georgia", size: size) }
+func number(_ value: Double) -> String {
+  value.formatted(.number.precision(.fractionLength(0...1)))
+}
+func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
+  items.reduce(0) { $0 + (protein ? $1.protein : $1.calories) }
+}
+
+@main struct CarryApp: App {
+  @StateObject private var diary = Diary()
+  init() { CarryShortcuts.updateAppShortcutParameters() }
+  var body: some Scene {
+    WindowGroup { Notebook().environmentObject(diary).preferredColorScheme(.light) }
+  }
+}
+struct Columns: View {
+  let first: String
+  let kcal: String
+  let protein: String
+  var reveal: Double? = nil
+  var body: some View {
+    HStack(spacing: 6) {
+      Text(first).frame(maxWidth: .infinity, alignment: .leading).modifier(InkSweep(delay: reveal))
+      Text(kcal).foregroundStyle(Color.pencil).frame(width: 66, alignment: .trailing)
+        .modifier(NumberPop(delay: reveal, beat: 0.32))
+      Text(protein).foregroundStyle(Color.rust).frame(width: 72, alignment: .trailing)
+        .modifier(NumberPop(delay: reveal, beat: 0.45))
+    }.lineLimit(1).minimumScaleFactor(0.76).monospacedDigit().contentShape(Rectangle())
+  }
+}
+struct Labels: View {
+  var name = "FOOD"
+  var body: some View {
+    Columns(first: name, kcal: "KCAL", protein: "PROTEIN").font(
+      .system(size: 11, weight: .semibold)
+    ).tracking(1.05).foregroundStyle(Color.muted).frame(height: 35)
+    Divider().overlay(Color.muted.opacity(0.5))
+  }
+}
+struct Notebook: View {
+  @State private var showShortcuts = false
+  @State private var showSettings = false
+  @AppStorage("sawIntroduction") private var sawIntro = false
+  @State private var replay = false
+  private var welcoming: Bool { !d.api.demo && (!sawIntro || replay) }
+  @EnvironmentObject var d: Diary
+  @Environment(\.scenePhase) var phase
+  var body: some View {
+    ZStack(alignment: .bottom) {
+      Color.paper.ignoresSafeArea()
+      VStack(spacing: 0) {
+        header
+        if d.past { History() } else { page }
+        if let notice = d.notice ?? d.syncNotice, d.stage == .idle, d.edit == nil {
+          Button {
+            d.notice = nil
+            Task { await d.refresh() }
+          } label: {
+            Label(notice, systemImage: "arrow.clockwise").font(.footnote).foregroundStyle(
+              Color.rust)
+          }.padding(.vertical, 6)
+        }
+        navigation
+      }.padding(.horizontal, 21).disabled(
+        d.saving || d.stage != .idle || d.edit != nil || welcoming
+      )
+      .accessibilityHidden(welcoming)
+      if let confirmation = d.confirmation {
+        Label(confirmation, systemImage: "checkmark.circle.fill").font(.subheadline.weight(.medium))
+          .foregroundStyle(Color.paper).padding(.horizontal, 18).padding(.vertical, 12)
+          .background(Color.ink, in: Capsule()).padding(.bottom, 108).transition(
+            .scale.combined(with: .opacity))
+      }
+      if d.stage != .idle {
+        Color.ink.opacity(0.23).ignoresSafeArea()
+        VoicePanel().transition(.move(edge: .bottom))
+      }
+      if let entry = d.edit {
+        Color.ink.opacity(0.24).ignoresSafeArea()
+        Editor(entry: entry).id(entry.id).transition(.move(edge: .bottom))
+      }
+      if welcoming {
+        Welcome {
+          withAnimation(.easeOut(duration: 0.38)) {
+            sawIntro = true
+            replay = false
+          }
+          d.api.event("intro.finished")
+        }.transition(.opacity).zIndex(2)
+      }
+    }.foregroundStyle(Color.ink).tint(.pencil).buttonStyle(.plain)
+      .animation(.easeOut(duration: 0.25), value: d.stage).animation(
+        .easeOut(duration: 0.22), value: d.edit?.id
+      )
+      .sheet(isPresented: $d.showingBook) { RecipeBook().preferredColorScheme(.light) }
+      .sheet(isPresented: $showSettings) {
+        Preferences {
+          showSettings = false
+          replay = true
+        }
+      }
+      .sensoryFeedback(.success, trigger: d.freshEntries) { _, ids in !ids.isEmpty }
+      .animation(.spring(duration: 0.35), value: d.confirmation)
+      .task {
+        if d.api.demo { await d.showcase() } else { d.api.event("app.opened") }
+      }
+      .onChange(of: d.past) { _, past in d.api.event(past ? "history.opened" : "note.opened") }
+      .onChange(of: d.showingBook) { _, open in if open { d.api.event("recipes.opened") } }
+      .task(id: phase == .active && d.syncNotice != nil) {
+        guard !d.api.demo else { return }
+        var delay = 2
+        while phase == .active && d.syncNotice != nil {
+          do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+          await d.refresh()
+          delay = min(delay * 2, 30)
+        }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: .mealLogged)) { notification in
+        if !d.api.demo {
+          if let ids = notification.object as? [UUID] { d.celebrate(ids) }
+          Task { await d.refresh() }
+        }
+      }
+      .task(id: phase) {
+        guard phase == .active else { return }
+        while !Task.isCancelled {
+          d.rollDay()
+          let next = Calendar.current.nextDiaryDay(after: Date())
+          do { try await Task.sleep(for: .seconds(max(0.1, next.timeIntervalSinceNow))) } catch {
+            return
+          }
+        }
+      }
+      .onReceive(
+        NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
+      ) { _ in
+        d.rollDay()
+      }
+      .onChange(of: phase, initial: true) { _, new in
+        if new == .background && [.preparing, .listening].contains(d.stage) { d.dismiss() }
+        if new == .active && !d.api.demo && d.stage == .idle {
+          Task { await d.refresh() }
+        }
+      }
+  }
+  var header: some View {
+    VStack(alignment: .leading, spacing: -5) {
+      HStack(spacing: 0) {
+        if !d.today && !d.past {
+          Button {
+            d.past = true
+          } label: {
+            NotebookLabel(title: "Past", mark: .back).foregroundStyle(Color.pencil)
+              .frame(minHeight: 44)
+          }
+        } else if d.past {
+          Menu {
+            Picker("Period", selection: $d.period) {
+              ForEach([7, 14, 30], id: \.self) { Text("Last \($0) days").tag($0) }
+            }
+          } label: {
+            HStack(spacing: 5) {
+              Text("Last \(d.period) days")
+              Image(systemName: "chevron.down").font(.caption2)
+            }.font(.subheadline).foregroundStyle(Color.muted).frame(minHeight: 44)
+          }.accessibilityLabel("History period, \(d.period) days")
+        } else {
+          Text(d.day.formatted(.dateTime.weekday(.abbreviated).month(.wide).day()))
+            .font(.subheadline).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        Spacer(minLength: 100)
+        Button {
+          showSettings = true
+        } label: {
+          NotebookIcon(mark: .settings, size: 20).foregroundStyle(Color.muted)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+        }.accessibilityLabel("Settings and introduction").padding(.trailing, -10)
+      }.padding(.vertical, -5)
+      Text(
+        d.past ? "Past" : d.today ? "Today" : d.day.formatted(.dateTime.month(.abbreviated).day())
+      )
+      .font(written(d.today || d.past ? 50 : 39)).tracking(-2).lineLimit(1)
+      .minimumScaleFactor(0.66).padding(.trailing, 134)
+    }.padding(.bottom, 20)
+      .background {
+        PencilLine(
+          saved: !d.past && d.on(d.day).contains { d.freshEntries.contains($0.id) },
+          role: !d.past && d.on(d.day).isEmpty ? .chef : .idle, hideGram: d.stage != .idle
+        ).padding(.trailing, 34)
+      }
+  }
+  var page: some View {
+    let items = d.on(d.day)
+    return VStack(spacing: 0) {
+      Labels()
+      ScrollViewReader { proxy in
+        GeometryReader { viewport in
+          ScrollView {
+            VStack(spacing: 0) {
+              ForEach(items) { row in
+                Button {
+                  d.edit = row
+                } label: {
+                  FoodRow(
+                    row: row,
+                    reveal: d.freshEntries.firstIndex(of: row.id).map {
+                      0.32 + 0.09 * Double(min($0, 8))
+                    }
+                  )
+                  .background {
+                    if d.freshEntries.contains(row.id) {
+                      Color.yellow.opacity(0.23).padding(.vertical, 4).rotationEffect(
+                        .degrees(-0.4))
+                    }
+                  }
+                }.id(row.id)
+                Divider().overlay(Color.rule.opacity(0.6))
+              }
+              if items.isEmpty {
+                Text(d.loading ? "Opening your note…" : "Tap Dictate and say what you ate.").font(
+                  written(17)
+                ).italic().foregroundStyle(Color.muted).frame(height: 104)
+              }
+            }.frame(minHeight: viewport.size.height, alignment: .top)
+          }.refreshable { await d.refresh() }.scrollIndicators(.hidden)
+            .task(id: items.last?.id) {
+              guard let last = items.last, d.freshEntries.contains(last.id) else { return }
+              // Wait for the editor to move out and the new rows to acquire their final frames.
+              do { try await Task.sleep(for: .milliseconds(240)) } catch { return }
+              withAnimation(.easeOut(duration: 0.24)) {
+                proxy.scrollTo(last.id, anchor: .bottom)
+              }
+            }
+        }
+      }
+      Color.ink.opacity(0.65).frame(height: 1)
+      HStack(spacing: 6) {
+        Text("Total").font(written(27))
+        Spacer()
+        Text(number(sum(items))).foregroundStyle(Color.pencil).frame(
+          minWidth: 66, alignment: .trailing)
+        Text(number(sum(items, true)) + "g").foregroundStyle(Color.rust).frame(
+          minWidth: 72, alignment: .trailing)
+      }.font(.system(size: 19, weight: .semibold)).monospacedDigit().lineLimit(1)
+        .minimumScaleFactor(0.7).frame(height: 54)
+      if !d.undoable.isEmpty && d.undoable.allSatisfy({ items.contains($0) }) {
+        HStack {
+          NotebookLabel(
+            title: "Added \(d.undoable.count) " + (d.undoable.count == 1 ? "entry" : "entries"),
+            mark: .check)
+          Spacer()
+          Button("Undo") { Task { await d.undoAdditions() } }
+            .foregroundStyle(Color.pencil).frame(width: 64, height: 44).contentShape(Rectangle())
+            .accessibilityHint("Removes only the added food entries, not saved recipes.")
+        }.font(.subheadline.weight(.medium))
+      } else {
+        HStack {
+          Button {
+            d.edit = Entry(datetime: d.entryDate(), name: "", calories: 0, protein: 0)
+          } label: {
+            NotebookLabel(title: "Add manually", mark: .pencil).foregroundStyle(Color.muted)
+              .frame(
+                height: 44)
+          }
+          Spacer()
+          Button {
+            d.notice = nil
+            d.showingBook = true
+          } label: {
+            NotebookLabel(title: "Recipes", mark: .recipes).foregroundStyle(Color.pencil).frame(
+              height: 44)
+          }
+        }.font(.subheadline)
+      }
+    }
+  }
+  func tab(_ title: String, _ icon: NotebookIcon.Mark, _ active: Bool, action: @escaping () -> Void)
+    -> some View
+  {
+    Button(action: action) {
+      VStack(spacing: 5) {
+        NotebookIcon(mark: icon, size: 25)
+        Text(title).font(.caption.weight(.medium))
+      }.foregroundStyle(active ? Color.pencil : Color.muted).frame(width: 60, height: 65)
+        .contentShape(Rectangle())
+    }
+  }
+  var navigation: some View {
+    HStack(spacing: 10) {
+      tab("Today", .page, !d.selectingPast) { d.select(d.date(0)) }
+      Button {
+        Task { await d.begin() }
+      } label: {
+        NotebookLabel(title: "Dictate", mark: .mic).font(.headline).lineLimit(1)
+          .minimumScaleFactor(0.78).foregroundStyle(.white)
+          .frame(maxWidth: .infinity).frame(height: 56)
+          .background(Color.pencil, in: Capsule())
+          .shadow(color: Color.pencil.opacity(0.22), radius: 0, y: 4)
+      }.accessibilityLabel("Dictate a meal")
+        .contextMenu {
+          Button("Recipes", systemImage: "book.pages") {
+            if d.past { d.select(d.date(0)) }
+            d.notice = nil
+            d.showingBook = true
+          }
+          Button("Dictate recipe", systemImage: "mic.fill") {
+            Task { await d.begin(recipe: true) }
+          }
+          Button("Siri & Shortcuts", systemImage: "shortcuts") { showShortcuts = true }
+        }
+        .sheet(isPresented: $showShortcuts) {
+          VStack(spacing: 18) {
+            Text("Log with Siri").font(written(30))
+            SiriTipView(intent: DictateMeal())
+            Text(
+              "Say “Log food in Carry the Calories” or “Save a recipe in Carry the Calories.” Tell Siri what you ate, what you made, or what changed. Siri saves directly."
+            )
+            .font(.subheadline).multilineTextAlignment(.center)
+            ShortcutsLink { CarryShortcuts.updateAppShortcutParameters() }
+          }.padding(24).presentationDetents([.medium]).presentationBackground(Color.paper)
+        }
+      tab("Past", .past, d.selectingPast) { d.past = true }
+    }.frame(height: 80)
+  }
+}
+struct FoodName: View {
+  let row: Entry
+  var body: some View {
+    let parts = row.name.components(separatedBy: " · ")
+    VStack(alignment: .leading, spacing: 1) {
+      Text(parts.first ?? row.name)
+      if parts.count > 1 {
+        Text(parts.dropFirst().joined(separator: " · ")).font(.system(size: 13)).foregroundStyle(
+          Color.muted)
+      } else if let grams = row.grams, grams > 0 {
+        Text(number(grams) + " g").font(.system(size: 13)).foregroundStyle(Color.muted)
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+struct FoodRow: View {
+  let row: Entry
+  var reveal: Double? = nil
+  var body: some View {
+    HStack(spacing: 6) {
+      FoodName(row: row).modifier(InkSweep(delay: reveal))
+      Text(number(row.calories)).foregroundStyle(Color.ink.opacity(0.74)).frame(
+        width: 66, alignment: .trailing
+      )
+      .modifier(NumberPop(delay: reveal, beat: 0.32))
+      Text(number(row.protein) + "g").foregroundStyle(Color.ink.opacity(0.74)).frame(
+        width: 72, alignment: .trailing
+      )
+      .modifier(NumberPop(delay: reveal, beat: 0.45))
+    }.font(.system(size: 16)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.76)
+      .frame(height: 46).contentShape(Rectangle())
+  }
+}

@@ -1,0 +1,14 @@
+[
+ ["fruit", "One hundred grams of apple, two hundred grams of bananas, half of a typical russet potato, one third cup of flour.", [["apple",100,"g"],["banana",200,"g"],["russet potato",0.5,"each"],["flour",0.333,"cup"]]],
+ ["revise", "I ate two eggs, actually three eggs, and a slice of toast. No butter.", [["egg",3,"each"],["toast",1,"slice"]]],
+ ["compound", "Two tablespoons of peanut butter and one cup of chocolate milk.", [["peanut butter",2,"tbsp"],["chocolate milk",1,"cup"]]],
+ ["repeat", "One banana before my run and another banana after.", [["banana",1,"each"],["banana",1,"each"]]],
+ ["undo", "A cup of rice and a hundred grams of chicken. Scratch the rice. Add half an avocado.", [["chicken",100,"g"],["avocado",0.5,"each"]]],
+ ["noise", "I might have pizza later. I didn't have breakfast.", []],
+ ["tail", "Two hundred grams of Greek yogurt and one tablespoon of", [["greek yogurt",200,"g"]]],
+ ["fraction", "One and a half cups of cooked rice, a quarter cup of peas, and two teaspoons of olive oil.", [["cooked rice",1.5,"cup"],["peas",0.25,"cup"],["olive oil",2,"tsp"]]],
+ ["unit", "One hundred grams of chicken, sorry, one hundred and fifty grams, and two carrots.", [["chicken",150,"g"],["carrot",2,"each"]]],
+ ["unknown", "Some oatmeal and a glass of orange juice.", [["oatmeal",null,null],["orange juice",1,"glass"]]],
+ ["late", "Two slices of toast with a tablespoon of butter. Actually make that three slices of toast.", [["toast",3,"slice"],["butter",1,"tbsp"]]],
+ ["simple", "Two eggs and three strips of bacon.", [["egg",2,"each"],["bacon",3,"strip"]]]
+]

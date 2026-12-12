@@ -1,0 +1,31 @@
+{"case": "lessac-cancel/4", "ok": true, "rows": [], "seconds": 0.84, "cost": 0.000876}
+{"case": "lessac-asr/2", "ok": true, "rows": [["pear", 1, "each"], ["cottage cheese", 1, "cup"]], "seconds": 0.89, "cost": 0.001022}
+{"case": "lessac-cancel/2", "ok": false, "rows": [["bread", 2, "slice"], ["butter", 1, "slice"]], "seconds": 1.06, "cost": 0.00101}
+{"case": "lessac-asr/final", "ok": true, "rows": [["pear", 1, "each"], ["cottage cheese", 1, "cup"], ["honey", 1, "tsp"]], "seconds": 1.14, "cost": 0.001118}
+{"case": "lessac-cancel/final", "ok": true, "rows": [["tomato soup", 1, "cup"]], "seconds": 0.89, "cost": 0.00098}
+{"case": "lessac-remove/2", "ok": true, "rows": [["rice", 1, "cup"], ["egg", 2, "each"]], "seconds": 0.96, "cost": 0.000996}
+{"case": "lessac-remove/4", "ok": true, "rows": [["egg", 2, "each"]], "seconds": 0.92, "cost": 0.000944}
+{"case": "lessac-remove/final", "ok": false, "rows": [["quinoa", 0.5, "cup"], ["egg", 2, "each"]], "seconds": 0.94, "cost": 0.001054}
+{"case": "lessac-repeat/2", "ok": true, "rows": [["apple", 1, "each"], ["apple", 1, "each"]], "seconds": 1.01, "cost": 0.000998}
+{"case": "lessac-repeat/4", "ok": true, "rows": [["apple", 1, "each"], ["apple", 1, "each"], ["peanut butter", 2, "tbsp"]], "seconds": 0.97, "cost": 0.00111}
+{"case": "lessac-repeat/final", "ok": true, "rows": [["apple", 1, "each"], ["apple", 1, "each"], ["peanut butter", 1, "tbsp"]], "seconds": 1.05, "cost": 0.00112}
+{"case": "lessac-scale/2", "ok": true, "rows": [["oat", 80, "g"]], "seconds": 0.96, "cost": 0.00094}
+{"case": "lessac-shared/2", "ok": true, "rows": [], "seconds": 0.81, "cost": 0.000854}
+{"case": "lessac-scale/final", "ok": false, "rows": [["oats", 60, "g"], ["yogurt", 200, "g"]], "seconds": 1.03, "cost": 0.00105}
+{"case": "lessac-shared/final", "ok": true, "rows": [["pizza", 2, "slice"], ["milk", 1, "glass"]], "seconds": 0.93, "cost": 0.001028}
+{"case": "lessac-shared/4", "ok": true, "rows": [["pizza", 2, "slice"]], "seconds": 0.95, "cost": 0.000942}
+{"case": "ryan-asr/2", "ok": true, "rows": [["pear", 1, "each"], ["cottage cheese", 1, "cup"]], "seconds": 0.98, "cost": 0.001018}
+{"case": "ryan-asr/final", "ok": true, "rows": [["pear", 1, "each"], ["cottage cheese", 1, "cup"], ["honey", 1, "tsp"]], "seconds": 1.06, "cost": 0.001118}
+{"case": "ryan-cancel/2", "ok": false, "rows": [["bread", 2, "slice"], ["chicken", 1, "slice"]], "seconds": 1.01, "cost": 0.00101}
+{"case": "ryan-cancel/4", "ok": false, "rows": [["bread", 2, "slice"], ["cheese", 1, "slice"]], "seconds": 1.41, "cost": 0.001024}
+{"case": "ryan-cancel/final", "ok": true, "rows": [["tomato soup", 1, "cup"]], "seconds": 1.06, "cost": 0.00098}
+{"case": "ryan-remove/2", "ok": true, "rows": [["rice", 1, "cup"], ["egg", 2, "each"]], "seconds": 0.95, "cost": 0.000996}
+{"case": "ryan-remove/final", "ok": false, "rows": [["quinoa", 0.5, "cup"], ["egg", 2, "each"]], "seconds": 0.9, "cost": 0.001054}
+{"case": "ryan-repeat/2", "ok": true, "rows": [["apple", 1, "each"], ["apple", 1, "each"]], "seconds": 0.95, "cost": 0.000998}
+{"case": "ryan-repeat/4", "ok": true, "rows": [["apple", 1, "each"], ["apple", 1, "each"], ["peanut butter", 2, "tbsp"]], "seconds": 1.06, "cost": 0.00111}
+{"case": "ryan-repeat/final", "ok": true, "rows": [["apple", 1, "each"], ["apple", 1, "each"], ["peanut butter", 1, "tbsp"]], "seconds": 1.06, "cost": 0.00112}
+{"case": "ryan-scale/2", "ok": false, "rows": [["oat", 80, "g"], ["oat", 200, "g"]], "seconds": 1.0, "cost": 0.001024}
+{"case": "ryan-scale/final", "ok": true, "rows": [["oat", 60, "g"], ["yogurt", 200, "g"]], "seconds": 0.99, "cost": 0.00105}
+{"case": "ryan-shared/2", "ok": true, "rows": [], "seconds": 0.87, "cost": 0.000854}
+{"case": "ryan-shared/final", "ok": true, "rows": [["pizza", 2, "slice"], ["milk", 1, "glass"]], "seconds": 1.03, "cost": 0.001028}
+{"case": "ryan-shared/4", "ok": true, "rows": [["pizza", 2, "slice"]], "seconds": 1.07, "cost": 0.000942}

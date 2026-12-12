@@ -1,0 +1,330 @@
+{
+  "lessac-breakfast": [
+    [
+      2.534,
+      "I made four pancakes but only ate two."
+    ],
+    [
+      4.313,
+      "I made four pancakes but only ate two. I also had two eggs."
+    ],
+    [
+      6.382,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup."
+    ],
+    [
+      9.45,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup. Actually, make that two tablespoons of syrup."
+    ],
+    [
+      11.089,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup. Actually, make that two tablespoons of syrup, a glass of orange juice."
+    ],
+    [
+      12.357,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup. Actually, make that two tablespoons of syrup, a glass of orange juice, and one banana."
+    ]
+  ],
+  "lessac-fruit": [
+    [
+      1.86,
+      "one hundred grams of apple."
+    ],
+    [
+      3.988,
+      "100 grams of apple, 200 grams of bananas."
+    ],
+    [
+      6.243,
+      "100 grams of apple, 200 grams of bananas, half of a typical russet potato."
+    ],
+    [
+      7.975,
+      "100 grams of apple, 200 grams of bananas, half of a typical russette potato, one-third cup of flour."
+    ],
+    [
+      9.789,
+      "One hundred grams of apple, two hundred grams of bananas, half of a typical russet potato, one third cup of flour. Wait, skip the flour."
+    ],
+    [
+      11.289,
+      "100 grams of apple, 200 grams of bananas, half of a typical russette potato, one third cup of flour, weight, skip the flour, and one small orange."
+    ]
+  ],
+  "lessac-repeat": [
+    [
+      1.814,
+      "One pair before my run."
+    ],
+    [
+      3.558,
+      "One pair before my run. Another pair after my run."
+    ],
+    [
+      6.022,
+      "One pear before my run, another pair after my run, and two tablespoons of peanut butter."
+    ],
+    [
+      8.997,
+      "One pear before my run. Another pear after my run. And two tablespoons of peanut butter. Sorry, only one tablespoon of peanut butter."
+    ],
+    [
+      10.973,
+      "One pear before my run. Another pear after my run. And two tablespoons of peanut butter. Sorry, only one tablespoon of peanut butter. A cup of cottage cheese."
+    ],
+    [
+      12.741,
+      "One pear before my run. Another pear after my run. And two tablespoons of peanut butter. Sorry, only one tablespoon of peanut butter. A cup of cottage cheese. With one teaspoon of honey."
+    ]
+  ],
+  "lessac-reset": [
+    [
+      1.547,
+      "Two slices of bread."
+    ],
+    [
+      3.314,
+      "Two slices of bread, one slice of cheese."
+    ],
+    [
+      4.664,
+      "Two slices of bread. One slice of cheese. Delete all of that."
+    ],
+    [
+      7.151,
+      "Two slices of bread. One slice of cheese. Delete all of that. I actually had a bowl of tomato soup."
+    ],
+    [
+      8.651,
+      "Two slices of bread, one slice of cheese. Delete all of that. I actually had a bowl of tomato soup, and six crackers."
+    ],
+    [
+      10.767,
+      "Two slices of bread, one slice of cheese. Delete all of that. I actually had a bowl of tomato soup. And six crackers. Make that four crackers instead."
+    ],
+    [
+      12.267,
+      "Two slices of bread, one slice of cheese. Delete all of that. I actually had a bowl of tomato soup. And six crackers. Make that four crackers instead. Plus one apple."
+    ]
+  ],
+  "lessac-rice": [
+    [
+      1.535,
+      "A cup of cooked rice."
+    ],
+    [
+      3.291,
+      "A cup of cooked rice, a hundred grams of chicken."
+    ],
+    [
+      4.478,
+      "A cup of cooked rice. A hundred grams of chicken. Cratch the rice."
+    ],
+    [
+      5.92,
+      "A cup of cooked rice. A hundred grams of chicken. Cratch the rice. Half an avocado."
+    ],
+    [
+      7.676,
+      "A cup of cooked rice, a hundred grams of chicken, cratch the rice, half an avocado, and a quarter cup of peas."
+    ],
+    [
+      10.929,
+      "A cup of cooked rice, a hundred grams of chicken, cratch the rice, half an avocado, and a quarter cup of peas. Actually, the chicken was 150 grams."
+    ],
+    [
+      12.999,
+      "A cup of cooked rice, a hundred grams of chicken, cratch the rice, half an avocado, and a quarter cup of peas. Actually, the chicken was 150 grams, and one teaspoon of olive oil."
+    ]
+  ],
+  "lessac-shared": [
+    [
+      3.184,
+      "My friend had three eggs. I had one egg."
+    ],
+    [
+      5.276,
+      "My friend had three eggs, I had one egg, two slices of sourdough toast."
+    ],
+    [
+      7.891,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice."
+    ],
+    [
+      9.45,
+      "My friend had three eggs. I had one egg. Two slices of sourdough toast. I put a teaspoon of butter on each slice. I had a cup of coffee."
+    ],
+    [
+      11.751,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice. I had a cup of coffee with two tablespoons of whole milk."
+    ],
+    [
+      14.285,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice. I had a cup of coffee, with two tablespoons of whole milk, no sugar, and I skipped the juice."
+    ]
+  ],
+  "ryan-breakfast": [
+    [
+      2.476,
+      "I made four pancakes but only ate two."
+    ],
+    [
+      3.929,
+      "I made four pancakes but only ate two. I also had two eggs."
+    ],
+    [
+      5.813,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup."
+    ],
+    [
+      8.103,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup. Actually, make that two tablespoons of syrup."
+    ],
+    [
+      9.824,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup. Actually make that two tablespoons of syrup, a glass of orange juice."
+    ],
+    [
+      10.825,
+      "I made four pancakes but only ate two. I also had two eggs, one tablespoon of maple syrup. Actually make that two tablespoons of syrup, a glass of orange juice, and one banana."
+    ]
+  ],
+  "ryan-fruit": [
+    [
+      1.791,
+      "100 grams of apple."
+    ],
+    [
+      3.593,
+      "100 grams of apple, 200 grams of bananas."
+    ],
+    [
+      5.639,
+      "100 grams of apple, 200 grams of bananas, half of a typical russet potato."
+    ],
+    [
+      7.209,
+      "100 grams of apple, 200 grams of bananas, half of a typical russet potato, one third cup of flour."
+    ],
+    [
+      8.814,
+      "100 grams of apple, 200 grams of bananas, half of a typical russet potato, one-third cup of flour. Wait, skip the flour."
+    ],
+    [
+      10.314,
+      "100 grams of apple, 200 grams of bananas, half of a typical russet potato, one third cup of flour, wait, skip the flour, and one small orange."
+    ]
+  ],
+  "ryan-repeat": [
+    [
+      1.396,
+      "One pair before my run."
+    ],
+    [
+      3.07,
+      "One pair before my run, another pair after my run."
+    ],
+    [
+      5.105,
+      "One pair before my run, another pair after my run, and two tablespoons of peanut butter."
+    ],
+    [
+      7.882,
+      "One pear before my run. Another pear after my run. And two tablespoons of peanut butter. Sorry, only one tablespoon of peanut butter."
+    ],
+    [
+      9.487,
+      "One pear before my run. Another pear after my run. And two tablespoons of peanut butter. Sorry. Only one tablespoon of peanut butter. A cup of cottage cheese."
+    ],
+    [
+      11.208,
+      "One pear before my run. Another pear after my run. And two tablespoons of peanut butter. Sorry, only one tablespoon of peanut butter. A cup of cottage cheese with one teaspoon of honey."
+    ]
+  ],
+  "ryan-reset": [
+    [
+      1.396,
+      "Two slices of bread."
+    ],
+    [
+      2.838,
+      "Two slices of bread, one slice of cheese."
+    ],
+    [
+      4.002,
+      "Two slices of bread, one slice of cheese, delete all of that."
+    ],
+    [
+      5.978,
+      "Two slices of bread. One slice of cheese. Delete all of that. I actually had a bowl of tomato soup."
+    ],
+    [
+      7.316,
+      "Two slices of bread, one slice of cheese. Delete all of that. I actually had a bowl of tomato soup and six crackers."
+    ],
+    [
+      9.153,
+      "Two slices of bread, one slice of cheese, delete all of that. I actually had a bowl of tomato soup, and six crackers. Make that four crackers instead."
+    ],
+    [
+      10.189,
+      "Two slices of bread, one slice of cheese, delete all of that. I actually had a bowl of tomato soup, and six crackers. Make that four crackers instead, plus one apple."
+    ]
+  ],
+  "ryan-rice": [
+    [
+      1.407,
+      "A cup of cooked rice."
+    ],
+    [
+      3.024,
+      "A cup of cooked rice. A hundred grams of chicken."
+    ],
+    [
+      4.234,
+      "A cup of cooked rice. A hundred grams of chicken. Stretch the rice."
+    ],
+    [
+      5.433,
+      "A cup of cooked rice. A hundred grams of chicken. Scratch the rice. Half an avocado."
+    ],
+    [
+      7.026,
+      "A cup of cooked rice, a hundred grams of chicken, scratch the rice, half an avocado, and a quarter cup of peas."
+    ],
+    [
+      9.931,
+      "A cup of cooked rice. A hundred grams of chicken. Scratch the rice. Half an avocado. And a quarter cup of peas. Actually the chicken was 150 grams."
+    ],
+    [
+      11.814,
+      "A cup of cooked rice, a hundred grams of chicken, scratch the rice, half an avocado, and a quarter cup of peas. Actually the chicken was 150 grams, and one teaspoon of olive oil."
+    ]
+  ],
+  "ryan-shared": [
+    [
+      2.464,
+      "My friend had three eggs. I had one egg."
+    ],
+    [
+      4.417,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast."
+    ],
+    [
+      6.73,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice."
+    ],
+    [
+      8.08,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice. I had a cup of coffee."
+    ],
+    [
+      10.068,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice. I had a cup of coffee, with two tablespoons of whole milk."
+    ],
+    [
+      12.253,
+      "My friend had three eggs. I had one egg, two slices of sourdough toast. I put a teaspoon of butter on each slice. I had a cup of coffee, with two tablespoons of whole milk, no sugar, and I skipped the juice."
+    ]
+  ]
+}

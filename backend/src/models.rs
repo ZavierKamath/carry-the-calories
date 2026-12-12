@@ -15,6 +15,7 @@ pub struct NewLog {
 #[derive(Debug, Serialize, Deserialize, FromRow)]
 pub struct Log {
     pub id: Uuid,
+    pub diary_day: Option<chrono::NaiveDate>,
     pub datetime: DateTime<Utc>,
     pub name: String,
     pub calories: f64,

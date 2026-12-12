@@ -1,0 +1,23 @@
+[Unit]
+Description=Carry private diary API
+After=network-online.target tailscaled.service carry-egress.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/carry/api.env
+ExecStart=/usr/local/bin/carry-api
+Restart=always
+RestartSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

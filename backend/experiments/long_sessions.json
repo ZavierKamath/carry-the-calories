@@ -1,0 +1,52 @@
+{
+  "breakfast": [
+    ["I made four pancakes but only ate two.", [["pancake",2,"each"]]],
+    ["I also had two eggs.", [["egg",2,"each"]]],
+    ["One tablespoon of maple syrup.", [["maple syrup",1,"tbsp"]]],
+    ["Actually make that two tablespoons of syrup.", [["maple syrup",2,"tbsp"]], [2]],
+    ["A glass of orange juice.", [["orange juice",1,"glass"]]],
+    ["And one banana.", [["banana",1,"each"]]]
+  ],
+  "rice": [
+    ["A cup of cooked rice.", [["cooked rice",1,"cup"]]],
+    ["A hundred grams of chicken.", [["chicken",100,"g"]]],
+    ["Scratch the rice.", [], [0]],
+    ["Half an avocado.", [["avocado",0.5,"each"]]],
+    ["And a quarter cup of peas.", [["pea",0.25,"cup"]]],
+    ["Actually the chicken was one hundred and fifty grams.", [["chicken",150,"g"]], [0]],
+    ["And one teaspoon of olive oil.", [["olive oil",1,"tsp"]]]
+  ],
+  "fruit": [
+    ["One hundred grams of apple.", [["apple",100,"g"]]],
+    ["Two hundred grams of bananas.", [["banana",200,"g"]]],
+    ["Half of a typical russet potato.", [["russet potato",0.5,"each"]]],
+    ["One third cup of flour.", [["flour",0.333,"cup"]]],
+    ["Wait, skip the flour.", [], [3]],
+    ["And one small orange.", [["small orange",1,"each"]]]
+  ],
+  "shared": [
+    ["My friend had three eggs. I had one egg.", [["egg",1,"each"]]],
+    ["Two slices of sourdough toast.", [["sourdough toast",2,"slice"]]],
+    ["I put a teaspoon of butter on each slice.", [["butter",2,"tsp"]]],
+    ["I had a cup of coffee.", [["coffee",1,"cup"]]],
+    ["With two tablespoons of whole milk.", [["whole milk",2,"tbsp"]]],
+    ["No sugar, and I skipped the juice.", []]
+  ],
+  "repeat": [
+    ["One pear before my run.", [["pear",1,"each"]]],
+    ["Another pear after my run.", [["pear",1,"each"]]],
+    ["And two tablespoons of peanut butter.", [["peanut butter",2,"tbsp"]]],
+    ["Sorry, only one tablespoon of peanut butter.", [["peanut butter",1,"tbsp"]], [2]],
+    ["A cup of cottage cheese.", [["cottage cheese",1,"cup"]]],
+    ["With one teaspoon of honey.", [["honey",1,"tsp"]]]
+  ],
+  "reset": [
+    ["Two slices of bread.", [["bread",2,"slice"]]],
+    ["One slice of cheese.", [["cheese",1,"slice"]]],
+    ["Delete all of that.", [], [0,1]],
+    ["I actually had a bowl of tomato soup.", [["tomato soup",1,"bowl"]]],
+    ["And six crackers.", [["cracker",6,"each"]]],
+    ["Make that four crackers instead.", [["cracker",4,"each"]], [1]],
+    ["Plus one apple.", [["apple",1,"each"]]]
+  ]
+}

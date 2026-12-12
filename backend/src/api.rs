@@ -1,109 +1,161 @@
-use parakeet_rs::ParakeetTDT;
-use sqlx::PgPool;
 use axum::{
- Json, Router,
- extract::{
-     Path, State,
-     ws::{Message, WebSocket, WebSocketUpgrade}
-  },
-  response::IntoResponse, routing::{get, post}
+    Json, Router,
+    extract::{DefaultBodyLimit, Path, Request, State},
+    http::StatusCode,
+    middleware::{self, Next},
+    response::Response,
+    routing::{delete, get, post},
 };
+use backend::models::Log;
+use sqlx::{PgPool, postgres::PgPoolOptions};
+use std::{env, time::Duration};
 use uuid::Uuid;
-use backend::models::{
-    NewLog,
-    Log,
-    NewDay,
-    Day,
-    NewRecipe,
-    Recipe,
-    Ingredient,
-    NewIngredient
-};
-use backend::utils::{transcribe, build_model};
-use chrono::{DateTime, Utc};
-use dotenvy;
+mod ai;
+mod debug;
+mod recipes;
 
-
-pub async fn post_log(
-    State(db): State<PgPool>, Json(new_log): Json<NewLog>
-) -> Json<Log> {
-    let new_uuid = Uuid::new_v4();
-    Json(sqlx::query_as(
-        "INSERT INTO logs (id, datetime, name, calories, protein, grams)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING *"
-    ).bind(new_uuid).bind(new_log.datetime).bind(new_log.name)
-    .bind(new_log.calories).bind(new_log.protein).bind(new_log.grams)
-    .fetch_one(&db).await.unwrap())
-}
-
-pub async fn get_log(
-    State(db): State<PgPool>,
-    Path(id): Path<Uuid>
-) -> Json<Log> {
-    Json(sqlx::query_as("SELECT * FROM logs WHERE id=$1")
-        .bind(id).fetch_one(&db).await.unwrap())
-}
-
-pub async fn get_logs(
-    State(db): State<PgPool>,
-    Json(datetime): Json<DateTime<Utc>>
-) -> Json<Vec<Log>> {
-    Json(sqlx::query_as("SELECT * FROM logs WHERE datetime=$1")
-        .bind(datetime).fetch_all(&db).await.unwrap())
-}
-
-pub async fn put_log(
-    State(db): State<PgPool>,
-    Json(updated_log): Json<Log>
-) -> Json<Log> {
-    Json(sqlx::query_as(
-        "INSERT INTO logs (id, datetime, name, calories, protein, grams)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING *"
-    ).bind(updated_log.id).bind(updated_log.datetime).bind(updated_log.name)
-    .bind(updated_log.calories).bind(updated_log.protein).bind(updated_log.grams)
-    .fetch_one(&db).await.unwrap())
-}
-
-pub async fn del_log(State(db): State<PgPool>, Path(id): Path<Uuid>) {
-    sqlx::query("DELETE FROM logs WHERE id=$1")
-        .bind(id).execute(&db).await.unwrap();
-}
-
-pub async fn ws_upgrade(ws: WebSocketUpgrade) -> impl IntoResponse {
-    ws.on_upgrade(audio)
-}
-
-pub async fn audio(mut sock: WebSocket) {
-    let mut model = build_model();
-    
-    let mut text_buffer: Vec<String> = Vec::new();
-
-    while let Some(Ok(msg)) = sock.recv().await {
-        if let Message::Binary(bytes) = msg {
-            let text = transcribe(&mut model, &bytes)
-                .expect("transcription failed");
-
-            text_buffer.push(text.split_whitespace().collect());
-            println!("[text_buffer] {:?}", text_buffer);
+type Error = (StatusCode, &'static str);
+fn db_error(err: sqlx::Error) -> Error {
+    eprintln!(
+        "database error: {}",
+        match err {
+            sqlx::Error::Database(e) => e.code().unwrap_or_default().into_owned(),
+            _ => "unavailable".into(),
         }
-    }
+    );
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Could not reach the diary. Try again.",
+    )
 }
-
+async fn list(State(db): State<PgPool>) -> Result<Json<Vec<Log>>, Error> {
+    sqlx::query_as(
+        "SELECT id, datetime, diary_day, name, calories, protein, grams FROM logs ORDER BY datetime, id",
+    )
+    .fetch_all(&db)
+    .await
+    .map(Json)
+    .map_err(db_error)
+}
+async fn save(State(db): State<PgPool>, Json(rows): Json<Vec<Log>>) -> Result<StatusCode, Error> {
+    save_all(db, rows, None).await
+}
+async fn save_all(
+    db: PgPool,
+    rows: Vec<Log>,
+    batch: Option<recipes::Recipe>,
+) -> Result<StatusCode, Error> {
+    if (batch.is_none() && rows.is_empty())
+        || rows.len() > 64
+        || rows.iter().any(|r| {
+            r.name.trim().is_empty()
+                || r.name.len() > 512
+                || !(0.0..=100000.).contains(&r.calories)
+                || !(0.0..=10000.).contains(&r.protein)
+                || r.grams.is_some_and(|g| !(0.0..=100000.).contains(&g))
+        })
+    {
+        return Err((StatusCode::BAD_REQUEST, "Check the names and amounts."));
+    }
+    let mut tx = db.begin().await.map_err(db_error)?;
+    if let Some(batch) = batch {
+        batch.save(&mut tx).await?;
+    }
+    for row in rows {
+        sqlx::query("INSERT INTO logs (id,datetime,name,calories,protein,grams,diary_day) VALUES ($1,$2,$3,$4,$5,$6,$7)
+            ON CONFLICT (id) DO UPDATE SET name=excluded.name, calories=excluded.calories, protein=excluded.protein, grams=excluded.grams")
+            .bind(row.id).bind(row.datetime).bind(row.name.trim()).bind(row.calories).bind(row.protein).bind(row.grams).bind(row.diary_day)
+            .execute(&mut *tx).await.map_err(db_error)?;
+    }
+    tx.commit().await.map_err(db_error)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+async fn remove(State(db): State<PgPool>, Path(id): Path<Uuid>) -> Result<StatusCode, Error> {
+    sqlx::query("DELETE FROM logs WHERE id=$1")
+        .bind(id)
+        .execute(&db)
+        .await
+        .map_err(db_error)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+fn diary(db: PgPool) -> Router {
+    Router::new()
+        .route("/recipes", get(recipes::list).put(recipes::edit))
+        .route("/check-recipe", post(recipes::check))
+        .route("/interpret", post(recipes::interpret))
+        .route("/commit", post(recipes::commit))
+        .route("/logs", get(list).put(save))
+        .route("/logs/{id}", delete(remove))
+        .with_state(db)
+}
 #[tokio::main]
-async fn main() {
-    // serve the api
-    dotenvy::dotenv().ok();
-    let url = std::env::var("DATABASE_URL").expect("DATABASE_URL is not set");
-    let db = PgPool::connect(&url).await.unwrap();
-
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let url = env::var("DATABASE_URL")?;
+    let token = env::var("CTC_TOKEN")?;
+    assert!(token.len() >= 32);
+    let auth = format!("Bearer {token}");
+    let db = PgPoolOptions::new()
+        .max_connections(4)
+        .acquire_timeout(Duration::from_secs(8))
+        .connect(&url)
+        .await?;
+    sqlx::raw_sql("BEGIN; CREATE TABLE IF NOT EXISTS public.carry_recipes (
+      id uuid PRIMARY KEY, saved_at timestamptz NOT NULL DEFAULT clock_timestamp(), batch jsonb NOT NULL
+    ); ALTER TABLE public.carry_recipes ENABLE ROW LEVEL SECURITY; COMMIT;")
+        .execute(&db).await?;
+    // Session-local shadow table. The recording exercises real SQL without changing the user's diary.
+    let demo = PgPoolOptions::new()
+        .max_connections(1)
+        .idle_timeout(None)
+        .max_lifetime(None)
+        .after_connect(|c, _| {
+            Box::pin(async move {
+                sqlx::query("CREATE TEMP TABLE logs (LIKE public.logs INCLUDING ALL)")
+                    .execute(&mut *c)
+                    .await?;
+                sqlx::query(
+                    "CREATE TEMP TABLE carry_recipes (LIKE public.carry_recipes INCLUDING ALL)",
+                )
+                .execute(c)
+                .await?;
+                Ok(())
+            })
+        })
+        .connect_lazy(&url)?;
+    let client = ai::Client::new()?;
+    let recorder = debug::start(&url)?;
     let app = Router::new()
-        .route("/logs", post(post_log).get(get_logs))
-        .route("/logs/{id}", get(get_log).put(put_log).delete(del_log))
-        .route("/audio", get(ws_upgrade))
-        .with_state(db);
-
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+        .route("/debug", delete(debug::clear))
+        .with_state(recorder.clone())
+        .route("/extract", post(ai::extract))
+        .with_state(client.clone())
+        .merge(diary(db))
+        .nest("/demo", diary(demo))
+        .layer(axum::Extension(client))
+        .layer(DefaultBodyLimit::max(128 * 1024))
+        .layer(middleware::from_fn(move |request: Request, next: Next| {
+            let recorder = recorder.clone();
+            let allowed = request
+                .headers()
+                .get("authorization")
+                .is_some_and(|v| v == auth.as_str());
+            async move {
+                if !allowed {
+                    return Err(StatusCode::UNAUTHORIZED);
+                }
+                let path = request
+                    .uri()
+                    .path()
+                    .split('/')
+                    .take(3)
+                    .collect::<Vec<_>>()
+                    .join("/");
+                let response: Response = recorder.handle(request, next).await;
+                eprintln!("{path} {}", response.status());
+                Ok(response)
+            }
+        }));
+    let listener = tokio::net::TcpListener::bind(env::var("CTC_BIND")?).await?;
+    axum::serve(listener, app).await?;
+    Ok(())
 }

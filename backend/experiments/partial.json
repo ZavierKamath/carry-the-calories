@@ -1,0 +1,12 @@
+[
+  ["partial/compound-2", "Tablespoons of peanut butter and one.", [["peanut butter", null, null]]],
+  ["partial/fruit-2", "one hundred grams of apple, two hundred.", [["apple", 100, "g"]]],
+  ["partial/fruit-4", "One hundred grams of apple, two hundred grams of bananas, half a tiny.", [["apple", 100, "g"], ["banana", 200, "g"]]],
+  ["partial/fruit-6", "one hundred grams of apple, two hundred grams of bananas, half of a typical recette potato, one third of a hundred.", [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"]]],
+  ["partial/late-2", "Two slices of toast with a tablespoon of", [["toast", 2, "slice"]]],
+  ["partial/late-4", "Two slices of toast with a tablespoon of butter actually make that three slices.", [["toast", 3, "slice"], ["butter", 1, "tbsp"]]],
+  ["partial/revise-2", "I ate two eggs, actually three eggs.", [["egg", 3, "each"]]],
+  ["partial/revise-4", "I ate two eggs, actually three eggs, and a slice of toast. No.", [["egg", 3, "each"], ["toast", 1, "slice"]]],
+  ["partial/undo-2", "A cup of rice and a hundred grams of", [["rice", 1, "cup"]]],
+  ["partial/undo-4", "A cup of rice and a hundred grams of chicken. Cratch the rice.", [["chicken", 100, "g"]]]
+]

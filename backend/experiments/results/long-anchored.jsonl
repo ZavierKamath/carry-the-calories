@@ -1,0 +1,24 @@
+{"case": "lessac-breakfast/5", "ok": true, "rows": [["pancake", 2, "each"], ["egg", 2, "each"], ["maple syrup", 2, "tbsp"], ["orange juice", 1, "glass"]], "seconds": 0.61, "cost": 7.3e-05}
+{"case": "lessac-fruit/5", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"]], "seconds": 0.62, "cost": 6.78e-05}
+{"case": "lessac-fruit/4", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"], ["flour", 0.33, "cup"]], "seconds": 0.84, "cost": 7.21e-05}
+{"case": "lessac-breakfast/4", "ok": true, "rows": [["pancake", 2, "each"], ["egg", 2, "each"], ["maple syrup", 2, "tbsp"]], "seconds": 0.88, "cost": 6.84e-05}
+{"case": "lessac-repeat/4", "ok": true, "rows": [["pear", 1, "each"], ["pear", 1, "each"], ["peanut butter", 1, "tbsp"]], "seconds": 0.58, "cost": 6.68e-05}
+{"case": "lessac-repeat/5", "ok": true, "rows": [["pear", 1, "each"], ["pear", 1, "each"], ["peanut butter", 1, "tbsp"], ["cottage cheese", 1, "cup"]], "seconds": 0.61, "cost": 7.19e-05}
+{"case": "lessac-reset/5", "ok": true, "rows": [["tomato soup", 1, "bowl"], ["cracker", 6, "each"]], "seconds": 0.53, "cost": 5.99e-05}
+{"case": "lessac-reset/4", "ok": true, "rows": [["tomato soup", 1, "bowl"]], "seconds": 0.82, "cost": 5.6e-05}
+{"case": "lessac-rice/4", "ok": true, "rows": [["chicken", 100, "g"], ["avocado", 0.5, "each"]], "seconds": 0.52, "cost": 6.09e-05}
+{"case": "lessac-rice/5", "ok": true, "rows": [["chicken", 100, "g"], ["avocado", 0.5, "each"], ["pea", 0.25, "cup"]], "seconds": 0.82, "cost": 6.61e-05}
+{"case": "lessac-shared/4", "ok": true, "rows": [["egg", 1, "each"], ["sourdough toast", 2, "slice"], ["butter", 2, "tsp"], ["coffee", 1, "cup"]], "seconds": 0.7, "cost": 7.33e-05}
+{"case": "lessac-shared/5", "ok": true, "rows": [["egg", 1, "each"], ["sourdough toast", 2, "slice"], ["butter", 2, "tsp"], ["coffee", 1, "cup"], ["whole milk", 2, "tbsp"]], "seconds": 0.61, "cost": 7.84e-05}
+{"case": "ryan-breakfast/4", "ok": true, "rows": [["pancake", 2, "each"], ["egg", 2, "each"], ["maple syrup", 2, "tbsp"]], "seconds": 0.73, "cost": 6.84e-05}
+{"case": "ryan-breakfast/5", "ok": true, "rows": [["pancake", 2, "each"], ["egg", 2, "each"], ["maple syrup", 2, "tbsp"], ["orange juice", 1, "glass"]], "seconds": 0.69, "cost": 7.29e-05}
+{"case": "ryan-fruit/4", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"], ["flour", 0.3333333333333333, "cup"]], "seconds": 0.64, "cost": 7.46e-05}
+{"case": "ryan-fruit/5", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"]], "seconds": 0.56, "cost": 6.77e-05}
+{"case": "ryan-repeat/4", "ok": true, "rows": [["pear", 1, "each"], ["pear", 1, "each"], ["peanut butter", 1, "tbsp"]], "seconds": 0.55, "cost": 6.68e-05}
+{"case": "ryan-reset/5", "ok": true, "rows": [["tomato soup", 1, "bowl"], ["cracker", 6, "each"]], "seconds": 0.54, "cost": 5.98e-05}
+{"case": "ryan-repeat/5", "ok": true, "rows": [["pear", 1, "each"], ["pear", 1, "each"], ["peanut butter", 1, "tbsp"], ["cottage cheese", 1, "cup"]], "seconds": 0.67, "cost": 7.19e-05}
+{"case": "ryan-reset/4", "ok": true, "rows": [["tomato soup", 1, "bowl"]], "seconds": 0.67, "cost": 5.6e-05}
+{"case": "ryan-rice/4", "ok": false, "rows": [["rice", 1, "cup"], ["chicken", 100, "g"], ["avocado", 0.5, "each"]], "seconds": 0.61, "cost": 6.42e-05}
+{"case": "ryan-shared/4", "ok": true, "rows": [["egg", 1, "each"], ["sourdough toast", 2, "slice"], ["butter", 2, "tsp"], ["coffee", 1, "cup"]], "seconds": 0.58, "cost": 7.33e-05}
+{"case": "ryan-rice/5", "ok": false, "rows": [["cooked rice", 1, "cup"], ["chicken", 100, "g"], ["avocado", 0.5, "each"], ["pea", 0.25, "cup"]], "seconds": 0.67, "cost": 7.04e-05}
+{"case": "ryan-shared/5", "ok": true, "rows": [["egg", 1, "each"], ["sourdough toast", 2, "slice"], ["butter", 2, "tsp"], ["coffee", 1, "cup"], ["whole milk", 2, "tbsp"]], "seconds": 0.61, "cost": 7.85e-05}

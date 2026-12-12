@@ -1,0 +1,13 @@
+[Unit]
+Description=Carry the Calories private diary API
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/dev/carry-the-calories/backend/run.sh
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

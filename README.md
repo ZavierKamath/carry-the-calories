@@ -6,4 +6,145 @@ See docs/ for more info
 
 ## App Concept
 
-Carry the Calories is an app that makes calorie tracking intuitive and effortless using AI and dictation as the core user flow.
+Carry the Calories is a voice-first SwiftUI food diary with a private Rust API.
+
+## Personal build on Linux
+
+- Keep Tailscale connected on the iPhone and development machine.
+- Install the Swift toolchain, xtool and the iOS 27.1 SDK using [omarchy-apple-dev](https://github.com/joshuaswarren/omarchy-apple-dev) in `~/Code/omarchy-apple-dev`.
+- Store the server’s Tailscale IPv4 address and your Apple team ID in `~/.local/state/carry-gcp/iphone.json` as `{"host":"100.64.0.1","team":"EXAMPLE123"}` (replace both examples).
+- The build reads the 64-character API token from Secret Service under `service carry-the-calories account phone`.
+- For the laptop fallback, run `cd backend && CARGO_PROFILE_DEV_DEBUG=0 cargo build --bin api && systemctl --user restart carry-calories` after server edits.
+- Run `iphone/build.sh run` from the project root with the iPhone plugged in to install or renew the free seven-day signature.
+- `systemctl --user status carry-calories` checks the fallback server, which starts with the desktop session.
+- To record the installed app, unlock the iPhone and run `iphone/record.sh` from the project root.
+  The showcase uses a synthetic breakfast recording, Apple on-device transcription, the configured API and a session-local Postgres table isolated from the personal diary.
+  The script pulls the video over USB, adds the sample audio and relaunches the normal diary.
+
+## Onboarding and diagnostics
+
+The opening scene plays once, and the gear next to Gram opens Settings → Replay the introduction.
+Settings also controls the draft refresh interval, private diagnostics, audio, connection checks, and log deletion.
+The latest 80 local activity lines include operation names, short session identifiers, response codes and timings, without meal text or audio.
+
+Run `backend/debug.sql` as the Supabase database owner when deploying to a new project.
+It creates a private schema with no grants to anon or authenticated, enables row-level security, and schedules hourly deletion of diagnostics older than 14 days.
+The backend queues writes separately from saves, rotates at 64 MiB of diagnostic payloads and skips new diagnostic writes above 350 MiB of database usage.
+Diagnostic data is best effort, not a backup.
+View `carry_debug.events` from a privileged SQL session and group by `session_id`.
+With diagnostics enabled, it records live and final transcripts, AI outputs and usage, saves, recipe edits and request timing.
+It does not copy the diary on every refresh or record request headers.
+With audio enabled, finished in-app dictations also attach up to 3 minutes of compressed AAC in the `audio` column.
+Cancelled dictations can have partial transcript events but do not upload recordings.
+Siri supplies text only.
+The phone's Clear diagnostic logs action deletes the debug table contents and local activity, not saved meals or recipes.
+
+## Google Cloud host
+
+`carry-api` is a Debian 13 e2-micro in `us-central1-a` with a 10 GB standard persistent disk and no VM service account or public IPv4 address.
+It connects directly to Supabase over IPv6 with certificate and hostname verification, not through the IPv4 pooler.
+The build adds the configured IP as the only HTTP exception in the generated app.
+To return to the laptop, change `host` in the local JSON to the laptop's `tailscale ip -4` and reinstall.
+
+To administer the VM over Tailscale:
+
+```sh
+ssh -i ~/.local/state/carry-gcp/carry_key -o HostKeyAlias=carry-api \
+  -o UserKnownHostsFile=~/.local/state/carry-gcp/known_hosts "carryadmin@$(jq -r .host ~/.local/state/carry-gcp/iphone.json)"
+```
+
+For a backend update, build with `cd backend && cargo build --release --locked --bin api` on the development machine.
+Transfer `target/release/api` over SSH, install it as `/usr/local/bin/carry-api` and restart `carry-api.service`.
+The VM uses a root-only `/etc/carry/api.env` and a public CA certificate at `/usr/local/share/carry-ca.crt`.
+The host units and traffic rule live under `ops/gcp/`.
+The service binds only to the VM's Tailscale address.
+
+The project has a $10 monthly net budget with alerts at $0.10, $1, $5, $8 and $10.
+Budget messages go through Pub/Sub and Eventarc to the `carry-cost-stop` workflow.
+It can stop only this VM, and requests a stop once reported costs reach $5.
+This is not a hard billing cap: reports can lag and stopping a VM does not delete its disk or stop other project charges.
+The template in `ops/gcp/stop.yaml` takes the budget UUID as the workflow's `BUDGET_ID` environment variable.
+The VM separately blocks public IPv6 egress after 4 billion bytes, resetting on boot and on the first of the month Pacific time.
+That safety threshold is above the 1 GB free outbound allowance.
+Google IAP SSH over private IPv4 remains available for recovery.
+
+## Oracle capacity
+
+`ops/carry-capacity.timer` runs every 15 minutes while the laptop user service is running.
+The restricted launcher checks Chicago's free allowance and tries one Ubuntu A1 VM (1 OCPU, 2 GB RAM, 50 GB boot volume) in the dedicated Carry compartment.
+It stops on success, an existing instance, a changed subscription or an authorization problem.
+A launch does not automatically move the backend or change the phone.
+Check `systemctl --user list-timers carry-capacity.timer` and `journalctl --user -u carry-capacity.service`.
+Use `systemctl --user disable --now carry-capacity.timer` to stop attempts.
+Machine-specific settings, SSH keys and the Python environment are under `~/.local/state/carry-oci`; the scoped Oracle API credential is in the desktop keyring.
+
+## Recipes
+
+Tap Recipes next to Add manually, long-press the mic for the recipe book, or use the normal microphone and say what you made.
+For example: “Save my buffalo chicken recipe: 600 grams of cooked chicken breast, 120 grams of light cream cheese, and 80 grams of buffalo sauce.”
+Next time, say “I made that buffalo chicken again with full-fat cream cheese instead.”
+Each batch is separate, and the latest matching batch is the default for “I had 275 of that new buffalo chicken.”
+Weights without units are grams for saved recipes.
+A fraction such as 1/4 means a quarter of the entire batch.
+Enter the finished batch weight if you weighed it, otherwise Carry sums ingredient weights.
+Only eaten portions go in the diary, and the app computes them from ingredient labels rather than asking AI to guess the dish's nutrition.
+
+Open a recipe and tap Edit to correct that batch in place, including the finished weight and ingredient labels.
+Edits preserve the batch's creation date and leave previously logged portions alone.
+Make a new batch instead if this week's version is different.
+Each ingredient shows its nutrition per 100 g even when the original label uses a different serving size.
+Check estimates online in the editor looks for sources without saving changes until you tap Save.
+
+`python backend/seed_cal.py` previews the laptop's `cal-axi` recipes.
+`--apply` copies their current revisions, including nutrition bases and sources, without modifying cal.
+This is a one-time copy, not a sync.
+
+`backend/tests/recipes/main.rs` exercises a remake, preserving the original, selecting portions from different versions and creating a batch while logging a portion.
+Run it with `cargo test --test recipes -- --ignored` from `backend` with `CTC_BIND` and `CTC_TOKEN` set for the running service.
+It uses the isolated `/demo` tables and makes live OpenRouter calls.
+The Swift checks in `iphone/Tests` run on Linux using the commands at the top of each file.
+
+## Siri
+
+Try “Hey Siri, in Carry the Calories log two eggs and a banana.”
+If Siri doesn't match the inline meal, say “Hey Siri, log food in Carry the Calories” and answer the prompt.
+To create a batch or describe a variation, try “Hey Siri, save a recipe in Carry the Calories.”
+Long-press the microphone and choose Siri & Shortcuts to find the actions in Shortcuts.
+These actions use the same interpretation as in-app dictation but save directly, without a review step.
+They run in the background and allow locked invocation, subject to iOS Siri settings.
+The phone must be powered on, with Siri available while locked and Tailscale connected.
+
+Use `iphone/build.sh run` rather than plain `xtool dev run` so the package includes the generated App Intents metadata and English shortcut training files.
+The build uses the Xcode 27.1 SiriSSUKitModel resources under `~/.cache/xtool/` and the signed bundle identifier for this Apple team.
+
+## NIT history
+
+`uv run backend/seed_nit.py` checks the local NIT service on port 8765 and rehearses the import inside a rolled-back transaction.
+`--apply` commits the one-time import, including a nullable `diary_day` column so NIT's 4 a.m. Eastern rollover survives alongside each original timestamp.
+Stable UUIDs prevent duplicate inserts; conflicting edits abort the transaction.
+Running it again can restore previously deleted imported entries, so it is not a sync job.
+New days start at 4 a.m. in the phone's local time zone, with the diary date stored separately from the timestamp.
+The Past chart excludes today and fills missing or sub-1,000 kcal days since tracking began from the seven nearest complete days, with 20% added to calories only.
+The chart marks those estimates with lighter bars; the diary below always shows actual logs.
+
+## Connection
+
+Each API binds only to its Tailscale address on port 3107.
+HTTP travels inside the encrypted tailnet, with an additional per-device bearer token.
+The desktop keyring holds the database URL, OpenRouter key and device token.
+`iphone/build.sh` embeds only the device token and the configured server address alongside local assets in an ignored file.
+Do not share the signed app or its generated `Local.swift`.
+
+The iPhone transcribes English locally and sends text to the server for extraction via OpenRouter.
+Optional audio diagnostics go to private Supabase storage through the server, never to the AI provider.
+Luna revises provisional entries, Terra checks every third update, and a final Terra low-reasoning pass matches the transcript against recipe names, variations and dates.
+For a new batch, Terra uses medium reasoning to describe changes to the selected ingredients; untouched ingredients retain their saved values.
+For newly added or replaced ingredients, the backend asks Terra to check US nutrition labels with OpenRouter's Exa web search tool.
+Each lookup uses the ingredient name, not the whole transcript, and is billed to the OpenRouter account.
+It checks up to ten ingredients by weight, skipping user-provided labels and unchanged ingredients.
+Carry only attaches links returned by search with the serving weight, calorie and protein values in the excerpt.
+This does not guarantee the product or preparation is an exact match.
+Unmatched estimates remain editable and marked Estimated.
+Ordinary foods get a separate nutrition estimate.
+Review estimates before saving, especially for unspecified serving sizes.
+The app caches the last synced diary for offline viewing; saves require the backend.

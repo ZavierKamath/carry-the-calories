@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleDisplayName</key><string>Carry the Calories</string>
+<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Carry</string></dict></array>
+<key>NSMicrophoneUsageDescription</key><string>Describe what you ate. Speech is transcribed on this iPhone. With audio diagnostics enabled, recordings are saved privately for debugging.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Turn your food descriptions into an editable meal.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Connect to your private calorie log over Tailscale.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>UIFileSharingEnabled</key><true/>
+</dict></plist>

@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Carry the Calories</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #325edd;
+        outline-offset: 2px;
+      }
+      svg {
+        display: block;
+      }
+      main {
+        display: flex;
+        justify-content: center;
+        padding: 7px 0 12px;
+      }
+      .phone {
+        --ink: #28261f;
+        --blue: #2956cb;
+        --red: #ae522e;
+        --muted: #77746b;
+        --paper: #fffcf4;
+        --line: #d6dce0;
+        position: relative;
+        width: min(398px, 100%);
+        height: 810px;
+        color: var(--ink);
+        font:
+          16px -apple-system,
+          BlinkMacSystemFont,
+          "Inter",
+          "Arial",
+          sans-serif;
+        letter-spacing: -0.3px;
+        background:
+          radial-gradient(ellipse at top left, #fffef9, transparent 70%),
+          var(--paper);
+        border: 7px solid #181817;
+        box-shadow:
+          0 0 0 2px #62615e,
+          0 0 0 3px #2f302e,
+          0 7px 12px #0002;
+        border-radius: 53px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        font-variant-numeric: tabular-nums;
+      }
+      .phone:after {
+        content: "";
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        background: url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.07' d='M0 0h170v170H0z'/%3E%3C/svg%3E");
+        mix-blend-mode: multiply;
+      }
+      .status {
+        height: 51px;
+        padding: 0 27px 0 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 15px;
+        font-weight: 650;
+        color: #131311;
+        flex: none;
+      }
+      .island {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #090909;
+        border-radius: 30px;
+        width: 108px;
+        height: 30px;
+        top: 11px;
+      }
+      .island:after {
+        content: "";
+        position: absolute;
+        right: 11px;
+        top: 9px;
+        width: 12px;
+        height: 12px;
+        background: radial-gradient(#192337, #0b0c12 60%);
+        border-radius: 50%;
+      }
+      #page {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1;
+        padding: 0 24px;
+      }
+      header {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        height: 133px;
+        flex: none;
+      }
+      h1,
+      h2,
+      .total strong,
+      .avg {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: normal;
+        margin: 0;
+      }
+      h1 {
+        font-size: 52px;
+        line-height: 1;
+        letter-spacing: -2.6px;
+        position: relative;
+      }
+      body { background: #e6e3dc; }
+      main { align-items:center; min-height:100dvh; }
+      .phone { --muted:#69665e; height: min(846px, 100dvh - 24px); min-height:560px; }
+      header { height:119px; justify-content:flex-end; padding-bottom:21px; }
+      .date { font-size:15px; color:var(--muted); margin-bottom:4px; }
+      .heading,.tools,.tools button { display:flex; align-items:center; }
+      .settings { position:fixed; bottom:16px; right:16px; font-size:14px; padding:12px;
+        color:#554f47; text-decoration:underline; text-underline-offset:3px; }
+      @media(max-width:550px) { .settings { position:absolute; top:0; bottom:auto; right:8px; padding:0; width:85px; height:48px; color:transparent; } }
+      .sheet:has(.corrected) .inspecting .nib { transform:rotate(-14deg); }
+      .sheet:has(.amount:focus-within) .inspecting .nib { animation:nod .5s; }
+      .sheet:has(.corrected) .inspecting .left { display:block; }
+      .inspecting .nib { transition:transform .3s; }
+      @keyframes nod { 45% {transform:translateY(5px) rotate(-18deg)} }
+      .sheet:has(.corrected) .inspecting:before { content:"✓"; position:absolute; right:154px; bottom:16px; color:var(--blue); font:bold italic 28px Georgia; transform:rotate(-10deg); }
+      .sheet:has(.corrected) #save { animation:ink .55s; }
+      @keyframes ink { 40% {background:#183783; transform:scale(1.025)} }
+      .sheet:has(.inspecting) .entry { height:59px; }
+      .sheet:has(.inspecting) .entry:focus-within { background:#fff6d6; }
+      .sheet:has(.inspecting) .entry:focus-within .amount input { background:transparent; }
+      .tools { justify-content:space-between; }
+      .tools button { gap:7px; width:auto; height:44px; font-size:15px; }
+      .pencil { position:absolute; bottom:0; width:100%; height:90px; pointer-events:none; }
+      .nib { position:absolute; right:0; bottom:0; width:100px; pointer-events:auto; transform-origin:10% 86%; }
+      .nib svg { width:100%; }
+      .lid,.tick { display:none; }
+      .saved .lid,.wink .left,.saved .tick { display:block; }
+      .trace { position:absolute; bottom:0; width:calc(100% - 89px); height:24px; color:var(--blue); overflow:visible; }
+      .listening { position:relative; height:96px; }
+      .listening .nib { width:106px; animation:write .35s; }
+      .listening .trace { width:calc(100% - 94px); bottom:1px; }
+      .checking .nib { animation:write .45s infinite; }
+      .saved .nib,.wink { animation:hop .48s; }
+      @keyframes write { 45% {transform:rotate(-9deg)} }
+      @keyframes hop { 50% {transform:rotate(6deg) scale(1.1)} }
+      .fresh { position:relative; animation:land .4s both; isolation:isolate; }
+      .fresh:before { content:""; position:absolute; inset:3px -4px; z-index:-1;
+        clip-path:polygon(0 6%,97% 0,100% 9%,99% 93%,3% 100%,0 87%,1% 53%);
+        animation:highlight 2.3s both; }
+      input[type=number] { appearance:textfield; }
+      input::-webkit-inner-spin-button,input::-webkit-outer-spin-button { appearance:none; }
+      input:focus-visible { outline:none; border-color:var(--blue); box-shadow:0 2px var(--blue); }
+      .amount { position:relative; margin:0; font-size:17px; }
+      .amount input { display:inline-block; font:inherit; text-align:right; padding:10px 0; min-height:44px; width:92%; }
+      .amount input:focus { background:#fff0bd; }
+      .revision { margin:14px 0 0; color:var(--blue); font:italic 17px Georgia,serif; text-align:center; }
+      .revision:empty { display:none; }
+      .revision del { color:var(--muted); text-decoration-color:var(--red); }
+      .amount.corrected input { font-weight:650; border-color:var(--blue); }
+      .edited { position:relative; }
+
+      .receipt button { text-decoration:underline; padding:0 4px; }
+      .receipt button:after { content:""; position:absolute; inset:0; }
+      #save:disabled { opacity:.5; }
+      .editable { text-align:left; height:51px; }
+      .editable > span { white-space:nowrap; }
+
+      .grid .amount:last-child input { width:calc(100% - 14px); padding-right:11px; }
+      .grid .amount:last-child { white-space:nowrap; }
+      .unit { position:absolute; right:0; top:50%; transform:translateY(-50%); }
+      .amount input { border-bottom:1.4px solid currentColor; }
+      .sheet:has(.corrected) .hint .instruction { display:none; }
+      .sheet .hint { font-size:14px; }
+      .sheet .editable svg { width:18px; height:18px; }
+      .sheet .editable { font-size:16px; }
+      @keyframes highlight { 15%,55% {background-color:#ffdf7254} }
+      .tick { stroke-width:3.4; stroke-dasharray:80; animation:tick .35s ease-out; }
+      @keyframes tick { from {stroke-dashoffset:80} }
+      .saved .nib { scale:1.08; }
+      .headphones,.glasses { display:none }
+      .listening .headphones,.inspecting .glasses { display:block }
+      .inspecting { position:relative; height:78px; margin-top:6px; }
+      .inspecting .nib { width:106px; }
+      .inspecting .trace { bottom:1px; }
+      .inspecting .nib svg { transform:rotate(-6deg); transform-origin:10% 86%; }
+      .sheet:has(.inspecting) h2 { font-size:clamp(22px,6vw,27px); }
+      .sheet:has(.inspecting) .close { position:relative; z-index:1; }
+      .inspecting .nib { right:44px; }
+      .inspecting .trace { width:calc(100% - 138px); }
+      .portion { font-size:13px; display:block; color:var(--muted); margin-top:2px; }
+      .editable { display:flex; gap:6px; align-items:center; }
+      .editable svg { flex:none; color:var(--muted); }
+      .editable > span { overflow:hidden; text-overflow:ellipsis; }
+      #draft .pending { color:var(--blue); justify-self:end; transform:rotate(-12deg); }
+      .tools:has(.receipt) > button {display:none}
+      .receipt { cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+        width:100%; padding:0 16px; font-size:15px; font-weight:500; position:relative; animation:land .35s; }
+      .receipt:before { content:""; position:absolute; inset:2px 0; z-index:-1; background:#ffebaa;
+        clip-path:polygon(1% 5%,100% 0,99% 35%,100% 95%,0 100%,1% 70%,0 23%); }
+      .receipt button { color:var(--blue); font-weight:650; min-width:60px; }
+      header:has(.saved) .nib { transform:rotate(-8deg); animation:stamp .65s; }
+      @keyframes stamp { 35% { transform:translate(-18px,-16px) rotate(-14deg) } }
+      #page:has(.rows):before { content:""; position:absolute; inset:155px auto 98px 15px;
+        width:1px; background:#c0513266; pointer-events:none; }
+      #page { position:relative; }
+      .hat { display:none; }
+      #page:has(.empty) .hat { display:block; }
+      #page:has(.empty) .nib svg { overflow:visible; }
+      #page:has(.empty) .nib { transform:rotate(7deg); }
+      .empty { text-align:center; }
+      .phone:has(.listening,.inspecting) header .nib { visibility:hidden; }
+      .phone:has(.listening,.inspecting) header .trace { width:100% }
+      .close { min-width:44px; min-height:44px; display:grid; place-items:center; }
+      @media(max-width:350px){header:has(.saved) .date {font-size:12px} header:has(.saved) .heading h1 {font-size:32px}}
+      @media(max-width:390px){ header:has(.saved) h1{font-size:39px} #page:has(.rows):before{left:10px} .sheet:has(.inspecting) h2 {font-size:21px} }
+      @keyframes land { from {opacity:0; transform:translateY(7px)} }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 21% 22%;
+        width: 100%;
+        align-items: center;
+        text-align: right;
+      }
+      .grid > :first-child {
+        text-align: left;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .labels,
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 1.15px;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .labels {
+        height: 36px;
+        flex: none;
+        border-bottom: 1px solid #a5a7a3;
+      }
+      .grid > :nth-child(2),
+      .blue {
+        color: var(--blue);
+      }
+      .grid > :nth-child(3),
+      .red {
+        color: var(--red);
+      }
+      .rows {
+        overflow: auto;
+        scrollbar-width: none;
+        min-height: 0;
+        flex: 1;
+        background: repeating-linear-gradient(
+          transparent 0 50px,
+          var(--line) 50px 51px
+        );
+        background-attachment: local;
+      }
+      .entry,
+      .add {
+        height: 51px;
+        font-size: 17px;
+        letter-spacing: -0.42px;
+      }
+      .entry:hover,
+      .day:hover {
+        background: #c7b58215;
+      }
+      .entry span:not(:first-child) {
+        font-weight: 500;
+      }
+      .add {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 15px;
+        width: 100%;
+      }
+      .add:hover {
+        color: var(--blue);
+      }
+      .total {
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.7px;
+        height: 54px;
+        border-top: 2px solid var(--ink);
+        position: relative;
+        flex: none;
+      }
+      .total strong {
+        font-size: 30px;
+        letter-spacing: -1px;
+      }
+      .total:before {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 0;
+        width: 100%;
+        border-top: 1px solid #4c4841;
+      }
+      nav {
+        flex: none;
+        display: flex;
+        justify-content: space-evenly;
+        align-items: center;
+        height: 115px;
+        padding: 3px 8px 23px;
+      }
+      nav button {
+        display: grid;
+        place-items: center;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+        width: 78px;
+        height: 55px;
+        align-content: center;
+      }
+      nav .active {
+        color: var(--blue);
+      }
+      .mic,
+      .primary {
+        background: var(--blue);
+        color: white;
+        border-radius: 50px;
+        font-weight: 600;
+      }
+      nav { height:96px; justify-content:space-between; padding:0 21px 20px; }
+      nav button { width:60px; }
+      .mic { display:flex; align-items:center; justify-content:center; gap:7px; font-size:17px;
+        width:calc(100% - 152px); height:56px; box-shadow:0 4px #2956cb38; }
+      .home {
+        position: absolute;
+        bottom: 8px;
+        height: 5px;
+        background: #1b1b19;
+        width: 126px;
+        border-radius: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      #overlay:not(:empty) {
+        position: absolute;
+        inset: 0;
+        background: #28261f42;
+        display: flex;
+        align-items: flex-end;
+        z-index: 3;
+      }
+      .sheet {
+        padding: 12px 24px 35px;
+        border-radius: 30px 30px 0 0;
+        background: var(--paper);
+        width: 100%;
+        animation: up 0.22s ease-out;
+        box-shadow: 0 -4px 22px #352e2012;
+      }
+      .sheet:before {
+        content: "";
+        display: block;
+        margin: 0 auto 17px;
+        width: 38px;
+        height: 4px;
+        border-radius: 4px;
+        background: #d7d4cb;
+      }
+      @keyframes up {
+        from {
+          transform: translateY(25px);
+          opacity: 0.3;
+        }
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      h2 {
+        font-size: 30px;
+        letter-spacing: -1px;
+      }
+      .close {
+        background: #edeae2;
+        border-radius: 50%;
+        padding: 7px;
+      }
+      .primary {
+        padding: 16px;
+        width: 100%;
+        margin-top: 20px;
+      }
+      .primary:disabled { opacity:.6; }
+      .delete {
+        margin-top: 16px;
+        width: 100%;
+        font-size: 14px;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        margin-top: 20px;
+        flex: 1;
+        min-width: 0;
+      }
+      input {
+        display: block;
+        width: 100%;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid #ccc8bd;
+        font-size: 19px;
+        padding: 10px 0;
+        border-radius: 0;
+      }
+      .segment {
+        display: flex;
+        background: #eae8df;
+        border-radius: 12px;
+        padding: 3px;
+      }
+      .segment button {
+        flex: 1;
+        padding: 8px 0;
+        font-size: 13px;
+        border-radius: 9px;
+      }
+      .selected {
+        background: #fffefb;
+        box-shadow: 0 1px 4px #0001;
+      }
+      .metrics {
+        display: flex;
+        margin: 19px 0 12px;
+        gap: 20px;
+      }
+      .metrics button {
+        flex: 1;
+        text-align: left;
+        padding-bottom: 7px;
+        border-bottom: 2px solid transparent;
+      }
+      .metrics .chosen {
+        border-color: currentColor;
+      }
+      .avg {
+        font-size: 31px;
+        display: block;
+        letter-spacing: -1px;
+      }
+      .metrics small {
+        font-size: 12px;
+      }
+      .plot {
+        height: 116px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-around;
+        gap: 4px;
+        margin-bottom: 14px;
+        background: repeating-linear-gradient(
+            transparent 0 30px,
+            var(--line) 30px 31px
+          )
+          center bottom 22px/100% 93px no-repeat;
+      }
+      .plot button {
+        height: 100%;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: end;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .plot i {
+        width: 65%;
+        border-radius: 4px 4px 1px 1px;
+        background: var(--blue);
+        opacity: 0.79;
+      }
+      .plot button:hover i {
+        opacity: 1;
+      }
+      .history {
+        overflow: auto;
+        scrollbar-width: none;
+      }
+      .day {
+        height: 50px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .back {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        color: var(--blue);
+        font-size: 14px;
+        margin: 6px 0 14px;
+      }
+      .quote {
+        font:
+          italic 23px/1.35 Georgia,
+          serif;
+        margin: 20px 0;
+        min-height: 64px;
+      }
+      .sheet { max-height:94%; overflow:auto; }
+      .sheet .entry { border-color:#bbc7d1; }
+      @media(prefers-reduced-motion:reduce){ .inspecting .nib { transition:none; } }
+      .secondary { width:100%; min-height:44px; color:var(--blue); }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 12px 0 0;
+        text-align: center;
+      }
+      .sheet .entry {
+        border-bottom: 1px solid var(--line);
+      }
+      .empty {
+        height: 153px;
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+        font:
+          italic 19px Georgia,
+          serif;
+      }
+      .small {
+        font-size: 38px;
+        letter-spacing: -1.5px;
+      }
+      @media (max-width: 390px) {
+        #page,
+        .sheet {
+          padding-inline: 17px;
+        }
+        .phone {
+          border-width: 5px;
+        }
+        .gram {
+          width: 88px;
+        }
+        .entry {
+          font-size: 15px;
+        }
+        .labels {
+          font-size: 10px;
+        }
+        .total {
+          font-size: 19px;
+        }
+        .status {
+          padding-inline: 22px;
+        }
+        .grid {
+          grid-template-columns: minmax(0, 1fr) 22% 24%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="phone" aria-label="Carry the Calories">
+        <div class="status">
+          9:41
+          <div class="island"></div>
+          <svg width="67" height="15" viewBox="0 0 67 15" fill="currentColor">
+            <path
+              d="M0 13V9h3v4zm4.5 0V7h3v6zM9 13V4h3v9zm4.5 0V1h3v12zM21 5Q29-2 37 5l-2 2q-6-5-12 0zm3 3q5-4.5 10 0l-2 2q-3-2.5-6 0zm3 3q2-2 4 0l-2 2.5z"
+            />
+            <rect
+              x="42"
+              y="2"
+              width="22"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".5"
+            />
+            <rect x="43.5" y="3.5" width="19" height="8" rx="1.6" />
+            <path d="M65.5 5.5q3 2 0 4" />
+          </svg>
+        </div>
+        <div id="page"></div>
+        <nav></nav>
+        <div class="home"></div>
+        <div id="overlay"></div>
+      </section>
+    </main>
+    <button class="settings" aria-label="Preview settings" onclick="settings()">Preview settings</button>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        page = $("#page"),
+        overlay = $("#overlay");
+      const paths = {
+        book: "M5 3h14a1 1 0 0 1 1 1v16H6a2 2 0 0 1-2-2V5q0-2 2-2M8 3v17m3-12h6m-6 4h4",
+        past: "M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
+        sliders:"M3 5h4m4 0h10M3 12h11m4 0h3M3 19h5m4 0h9M7 3h4v4H7zM14 10h4v4h-4zM8 17h4v4H8z",
+        pen:"M12 4H4v16h16v-8M9 15l1-4L19 2l3 3-9 9z",
+        recipes:"M2 4q5-1 10 2 5-3 10-2v15q-5-1-10 2-5-3-10-2zM12 6v15",
+        mic: "M8 6a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6",
+        plus: "M12 4v16M4 12h16",
+        x: "M6 6l12 12M6 18 18 6",
+        back: "M15 5l-7 7 7 7",
+      };
+      function icon(name, size = 24) {
+        return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+      }
+      const today = new Date(),
+        date = (
+          i,
+          options = { weekday: "short", month: "short", day: "numeric" },
+        ) =>
+          new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            today.getDate() - i,
+          ).toLocaleDateString("en-US", options);
+      const days = [
+        [
+          ["Greek yogurt", 165, 18],
+          ["Blueberries", 42, 1],
+          ["Almond butter", 98, 3],
+          ["Chicken thighs", 320, 39],
+          ["Jasmine rice", 260, 5],
+          ["Iced latte", 125, 8],
+        ],
+      ];
+      const meals = [
+        ["Eggs on toast", 385, 21],
+        ["Oat milk latte", 130, 4],
+        ["Chicken burrito", 620, 46],
+        ["Apple", 95, 1],
+        ["Salmon & rice", 580, 41],
+        ["Greek yogurt", 160, 17],
+        ["Turkey sandwich", 440, 32],
+        ["Pesto pasta", 520, 22],
+        ["Protein shake", 220, 32],
+        ["Banana", 105, 1],
+        ["Beef stir-fry", 510, 38],
+        ["Overnight oats", 375, 18],
+      ];
+      for (let i = 1; i <= 30; i++)
+        days.push(
+          [
+            i % 2 ? 0 : 11,
+            1,
+            i % 3 ? 2 : 6,
+            i % 2 ? 3 : 9,
+            4 + (i % 3) * 3,
+            i % 3 ? 5 : 8,
+            ...(i % 4 === 1 ? [8] : []),
+          ].map((n) => meals[n]),
+        );
+      let day = 0,
+        historyOpen = false,
+        range = 7,
+        metric = 0,
+        timer;
+      const fmt = (n) => n.toLocaleString("en-US"),
+        sum = (i) => [1, 2].map((k) => days[i].reduce((s, r) => s + r[k], 0)),
+        escapeText = (s) =>
+          s
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+      const labels = (name) =>
+        `<div class="grid labels"><span>${name}</span><span>kcal</span><span>protein</span></div>`;
+      const row = ([name, c, p, changed = []]) =>
+        `<span>${escapeText(name).replace(" · ", '<small class="portion">')}${name.includes(" · ") ? "</small>" : ""}</span><span class="${changed[1]?'edited':''}">${fmt(c)}</span><span class="${changed[2]?'edited':''}">${fmt(p)}g</span>`;
+      function show(i = 0) {
+        closeSheet();
+        historyOpen = i === -1;
+        day = historyOpen ? 0 : i;
+        render();
+      }
+      function render() {
+        $("nav").innerHTML =
+          `<button class="${!historyOpen && !day ? "active" : ""}" onclick="show()">${icon("book")}Today</button><button class="mic" aria-label="Try dictation" onclick="dictate()">${icon("mic", 21)}Dictate</button><button class="${historyOpen || day ? "active" : ""}" onclick="show(-1)">${icon("past")}Past</button>`;
+        const title = historyOpen
+          ? "Past"
+          : day
+            ? date(day, { month: "short", day: "numeric" })
+            : "Today";
+        const dateLine = day ? `<button class="back" onclick="show(-1)">${icon("back",16)} Past</button>` :
+          `<div class="date">${historyOpen ? "Daily averages" : date(0,{weekday:"short",month:"long",day:"numeric"})}</div>`;
+        page.innerHTML = `<header>${dateLine}<div class="heading"><h1>${title}</h1></div>${pencil()}</header>`;
+        if (historyOpen) return past();
+        page.insertAdjacentHTML("beforeend",labels("Food") +
+          `<div class="rows">${days[day].map((r,i)=>`<button class="grid entry" onclick="edit(${i})">${row(r)}</button>`).join("") || '<div class="empty">Tap Dictate and say what you ate.</div>'}</div>
+          <div class="total grid"><strong>Total</strong><span>${fmt(sum(day)[0])}</span><span>${fmt(sum(day)[1])}g</span></div>
+          <div class="tools"><button class="add" onclick="edit()">${icon("pen",18)}Add manually</button><button class="blue" onclick="recipes()">${icon("recipes",18)}Recipes</button></div>`);
+      }
+      function pencil(words, inspecting=false) {
+        const marks = words?.slice(-12).map(w=>`c12 -${Math.min(30,w.length*4+6)} 5 ${Math.min(15,w.length*2+3)} 19 0`).join("");
+        return `<div class="pencil ${words ? 'listening' : inspecting ? 'inspecting' : ''}">
+          <svg class="trace" viewBox="0 0 240 24" preserveAspectRatio="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          ${words ? `<path d="M1 12 ${marks} L240 12"/>` :
+          '<path d="M1 14Q100 7 194 11"/><path class="loop" d="M194 11Q218 13 240 12"/><path class="tick" d="M184 -10L192 -2Q203 -17 215 -25"/>'}
+          </svg>
+          <button class="nib" aria-label="Give Gram a wink" onclick="this.classList.add('wink');setTimeout(()=>this.classList.remove('wink'),420)">
+          <svg viewBox="0 0 460 400"><image href="../iphone/Gram.png" width="460" height="400"/>
+          <g class="headphones" stroke="#262537" stroke-width="12"><path fill="none" d="M119 191C123 3 386 13 388 202"/><g fill="#4267dc"><rect x="94" y="156" width="56" height="91" rx="24" transform="rotate(16 122 200)"/><rect x="356" y="175" width="56" height="91" rx="24" transform="rotate(-10 384 220)"/></g></g>
+          <g class="hat" stroke="#322a24" stroke-width="10" fill="#fffef8" transform="rotate(9 250 80)"><path d="M173 116l-7-52C96 39 135-42 194-19C213-68 287-65 306-27C374-46 403 37 337 60L322 116Q248 99 173 116Z"/><path d="M170 84Q244 67 329 82M216 76L201 36M280 75L293 31" fill="none"/></g>
+          <g class="glasses" fill="none" stroke="#26469e" stroke-width="11"><circle cx="191" cy="198" r="39"/><circle cx="284" cy="207" r="39"/><path d="M230 197q9-6 16 1M152 188l-22-14M323 205l45-18"/></g>
+          ${[195,278].map((x,i)=>`<g class="lid ${i?'':'left'}" transform="translate(${x} ${195+i*10})"><ellipse rx="13" ry="16" fill="#f0e6d4"/><path d="M-10 3Q0 -10 10 4" stroke="#302b25" stroke-width="8" fill="none" stroke-linecap="round"/></g>`).join("")}</svg></button></div>`;
+      }
+      function settings() {
+        sheet("Preview",`<p>Sample meals only. No recording or sync.</p><button class="secondary" onclick="days[0]=[];show()">Empty note</button><button class="primary" onclick="location.reload()">Reset sample data</button>`);
+      }
+      function recipes() {
+        sheet("Recipes",'<p>Try a sample serving</p>'+labels("Food")+[0,7,11].map(i=>`<button class="entry grid" onclick="review([[...meals[${i}]]])">${row(meals[i])}</button>`).join(""));
+      }
+      function past() {
+        const indices = Array.from({ length: range }, (_, i) => i + 1),
+          avg = (k) =>
+            fmt(Math.round(indices.reduce((s, i) => s + sum(i)[k], 0) / range)),
+          max = Math.max(1, ...indices.map((i) => sum(i)[metric]));
+        page.insertAdjacentHTML(
+          "beforeend",
+          `<div class="segment">${[7, 14, 30].map((n) => `<button class="${range === n ? "selected" : ""}" onclick="range=${n};render()">${n} days</button>`).join("")}</div><div class="metrics">${[0, 1].map((k) => `<button class="${k ? "red" : "blue"} ${metric === k ? "chosen" : ""}" onclick="metric=${k};render()"><span class="avg">${avg(k)}${k ? "g" : ""}</span><small>${k ? "Protein" : "Calories"} per day</small></button>`).join("")}</div><div class="plot">${indices
+            .slice()
+            .reverse()
+            .map(
+              (i) =>
+                `<button onclick="show(${i})" title="${date(i)}: ${sum(i)[metric]} ${metric ? "g" : "kcal"}"><i style="height:${Math.max(2, (77 * sum(i)[metric]) / max)}%;background:var(--${metric ? "red" : "blue"})"></i>${range === 7 ? date(i, { weekday: "short" }) : range === 14 ? date(i, { weekday: "narrow" }) : "&nbsp;"}</button>`,
+            )
+            .join(
+              "",
+            )}</div>${labels("Day")}<div class="history">${indices.map((i) => `<button class="day grid" onclick="show(${i})">${row([i === 1 ? "Yesterday" : date(i), ...sum(i)])}</button>`).join("")}</div>`,
+        );
+      }
+      function closeSheet() {
+        clearInterval(timer);
+        overlay.innerHTML = "";
+        page.inert = $("nav").inert = false;
+      }
+      function sheet(title, body) {
+        page.inert = $("nav").inert = true;
+        overlay.innerHTML = `<div class="sheet" role="dialog" aria-label="${title}"><div class="bar"><h2>${title}</h2><button class="close" aria-label="Cancel" onclick="closeSheet()">${icon("x", 18)}</button></div>${body}</div>`;
+      }
+      overlay.onclick = (e) => {
+        if (e.target === overlay) $(".close")?.click();
+      };
+      document.onkeydown = (e) => {
+        if (e.key === "Escape") $(".close")?.click();
+      };
+      function commit(scroll) {
+        closeSheet();
+        render();
+        if (scroll) $(".rows").scrollTop = $(".rows").scrollHeight;
+      }
+      function edit(i, entries = days[day]) {
+        const existing = i !== undefined,
+          [name, c, p] = entries[i] || ["", "", ""];
+        sheet(
+          existing ? (entries === days[day] ? "Edit entry" : "Fix estimate") : "Add food",
+          `<form><label>Food<input required name="food" maxlength="65" value="${escapeText(name)}" placeholder="e.g. Two eggs"></label><div class="bar"><label class="blue">Calories (kcal)<input required type="number" inputmode="decimal" step=".1" min="0" max="9999" name="cal" value="${c}" placeholder="0"></label><label class="red">Protein (g)<input required type="number" inputmode="decimal" step=".1" min="0" max="9999" name="protein" value="${p}" placeholder="0"></label></div><button class="primary">${existing ? "Save changes" : "Add to note"}</button></form>${existing ? '<button class="delete red">Delete entry</button>' : ""}`,
+        );
+        if (entries !== days[day]) {
+          $(".close").onclick=()=>review(entries);
+          $(".delete").textContent="Remove";
+        }
+        const form = $("form");
+        form.food.focus();
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          if (!form.food.value.trim()) return;
+          entries[i ?? entries.length] = [
+            form.food.value.trim(),
+            +form.cal.value,
+            +form.protein.value,
+          ];
+          if (entries === days[day]) commit(!existing); else review(entries);
+        };
+        if (existing)
+          $(".delete").onclick = () => {
+            entries.splice(i, 1);
+            if (entries === days[day]) commit(false); else review(entries);
+          };
+      }
+      function dictate() {
+        if (historyOpen) show();
+        const sample = [
+            ["Salmon · 150 g", 312, 33],
+            ["Roast potatoes · ~150 g", 180, 4],
+          ],
+          words = "I had 150 grams of salmon and some roasted potatoes.".split(
+            " ",
+          );
+        let n = 0;
+        sheet("Listening…",`<div class="quote"></div><div id="line"></div><div id="draft"></div><button id="action" class="primary">Finish now</button><p class="hint">Sample dictation · Review opens after the last word</p>`);
+        function step() {
+          const current = words.slice(0,++n);
+          $(".quote").innerHTML = current.join(" ").replace(/salmon|potatoes/g,food=>`<span style="background:linear-gradient(transparent 64%, #ffdf7299 64%)">${food}</span>`);
+          $("#line").innerHTML = pencil(current);
+
+          $("#action").disabled=n<6;
+          if(n>=words.length) {
+            clearInterval(timer);
+            timer=setTimeout(()=>$("#action").click(),1450);
+          }
+        }
+        $("#action").disabled=true;
+        $("#action").onclick=()=>{
+          clearInterval(timer);
+          $("h2").textContent="Checking portions…";
+          $("#action").remove();
+          $("#line").classList.add("checking");
+          timer=setTimeout(()=>review(sample.slice(0,n<7?1:2)),800);
+        };
+        step();
+        timer=setInterval(step,350);
+      }
+      function review(entries) {
+        const field=(name,n,k)=>`<label class="amount"><input type="number" required min="0" max="9999" step=".1" inputmode="decimal" aria-label="${name} ${k===1?'calories':'protein'}" value="${n}">${k===2?'<span class="unit">g</span>':''}</label>`;
+        if(!entries.length) return closeSheet();
+        const total=k=>fmt(entries.reduce((s,r)=>s+r[k],0));
+        sheet("Check estimates",`${pencil(null,true)}<div id="draft">${labels("Food")}${entries.map(([name,c,p])=>{
+          const [food,portion] = escapeText(name).split(/ · (.*)/s);
+          return `<div class="entry grid"><button class="editable">${icon("pen",15)}<span>${food}${portion ? '<small class="portion">'+portion+'</small>' : ''}</span></button>${field(food,c,1)}${field(food,p,2)}</div>`;
+        }).join("")}</div>
+          <p class="revision"></p><p class="hint"><span id="protein">${total(2)}</span>g protein<span class="instruction"> · Tap a name or number to edit</span></p>
+          <button id="save" class="primary">Add to note · ${total(1)} kcal</button>`);
+        document.querySelectorAll("#draft button").forEach((el,i)=>el.onclick=()=>edit(i,entries));
+        document.querySelectorAll("#draft input").forEach((el,index)=>{
+          const item=entries[Math.floor(index/2)], k=index%2+1, original=item[k];
+          el.onfocus=()=>el.select();
+          el.oninput=()=>{
+            const valid=el.validity.valid;
+            const changed=valid && el.valueAsNumber!==original;
+            if(valid) {
+              item[k]=el.valueAsNumber;
+              item[3]??=[];
+              item[3][k]=changed;
+            }
+            el.parentNode.classList.toggle("corrected",changed);
+            $(".revision").innerHTML=changed?
+              `${escapeText(item[0].split(' · ')[0])}: <del>${fmt(original)}</del> → ${fmt(item[k])} ${k===1?'kcal':'g'}`:"";
+            $("#protein").textContent=total(2);
+            $("#save").disabled=!!$("#draft input:invalid");
+            $("#save").textContent=$("#save").disabled?"Check the numbers":"Add to note · "+total(1)+" kcal";
+          };
+        });
+        $("#save").onclick=()=>{
+          days[day].push(...entries);
+          commit(true);
+          const line=$(".pencil");
+          line.classList.add("saved");
+          const receipt=document.createElement("small");
+          receipt.className="receipt";
+          receipt.role="status";
+          receipt.innerHTML=`<span>✓ &nbsp;Added ${entries.length} ${entries.length===1?"entry":"entries"}</span><button>Undo</button>`;
+          receipt.onclick=()=>{
+            days[day].splice(-entries.length);
+            commit(true);
+            review(entries);
+          };
+          $(".tools").append(receipt);
+          setTimeout(()=>{line.classList.remove("saved");receipt.remove()},4500);
+          [...document.querySelectorAll(".rows .entry")].slice(-entries.length).forEach(el=>el.classList.add("fresh"));
+        };
+      }
+      render();
+    </script>
+  </body>
+</html>

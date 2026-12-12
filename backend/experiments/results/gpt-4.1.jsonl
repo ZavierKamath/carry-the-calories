@@ -1,0 +1,42 @@
+{"case": "compound", "ok": true, "rows": [["peanut butter", 2, "tbsp"], ["chocolate milk", 1, "cup"]], "seconds": 0.67, "cost": 0.000798}
+{"case": "repeat", "ok": true, "rows": [["banana", 1, "each"], ["banana", 1, "each"]], "seconds": 0.79, "cost": 0.000842}
+{"case": "fruit", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"], ["flour", 0.33, "cup"]], "seconds": 0.79, "cost": 0.00109}
+{"case": "revise", "ok": true, "rows": [["egg", 3, "each"], ["toast", 1, "slice"]], "seconds": 0.98, "cost": 0.000858}
+{"case": "noise", "ok": true, "rows": [], "seconds": 0.69, "cost": 0.000668}
+{"case": "undo", "ok": true, "rows": [["chicken", 100, "g"], ["avocado", 0.5, "each"]], "seconds": 0.84, "cost": 0.000894}
+{"case": "tail", "ok": true, "rows": [["greek yogurt", 200, "g"]], "seconds": 0.76, "cost": 0.000778}
+{"case": "fraction", "ok": false, "rows": [["rice, cooked", 1.5, "cup"], ["pea", 0.25, "cup"], ["olive oil", 2, "tsp"]], "seconds": 0.94, "cost": 0.00101}
+{"case": "unit", "ok": true, "rows": [["chicken", 150, "g"], ["carrot", 2, "each"]], "seconds": 0.66, "cost": 0.000874}
+{"case": "late", "ok": true, "rows": [["toast", 3, "slice"], ["butter", 1, "tbsp"]], "seconds": 0.78, "cost": 0.000874}
+{"case": "unknown", "ok": true, "rows": [["oatmeal", null, null], ["orange juice", 1, "glass"]], "seconds": 0.85, "cost": 0.000848}
+{"case": "simple", "ok": true, "rows": [["egg", 2, "each"], ["bacon", 3, "strip"]], "seconds": 0.79, "cost": 0.000758}
+{"case": "piper/compound", "ok": true, "rows": [["peanut butter", 2, "tbsp"], ["chocolate milk", 1, "cup"]], "seconds": 0.67, "cost": 0.000798}
+{"case": "piper/fruit", "ok": false, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["recette potato", 0.5, "each"], ["flour", 0.33, "cup"]], "seconds": 0.8, "cost": 0.001086}
+{"case": "piper/fraction", "ok": false, "rows": [["rice, cooked", 1.5, "cup"], ["pea", 0.25, "cup"], ["olive oil", 2, "tsp"]], "seconds": 1.18, "cost": 0.00101}
+{"case": "piper/noise", "ok": true, "rows": [], "seconds": 0.71, "cost": 0.000668}
+{"case": "piper/late", "ok": true, "rows": [["toast", 3, "slice"], ["butter", 1, "tbsp"]], "seconds": 1.05, "cost": 0.000874}
+{"case": "piper/repeat", "ok": true, "rows": [["banana", 1, "each"], ["banana", 1, "each"]], "seconds": 0.92, "cost": 0.000842}
+{"case": "piper/revise", "ok": true, "rows": [["egg", 3, "each"], ["toast", 1, "slice"]], "seconds": 0.68, "cost": 0.000858}
+{"case": "piper/simple", "ok": true, "rows": [["egg", 2, "each"], ["bacon", 3, "strip"]], "seconds": 0.85, "cost": 0.000758}
+{"case": "piper/tail", "ok": true, "rows": [["greek yogurt", 200, "g"]], "seconds": 0.81, "cost": 0.00078}
+{"case": "piper/undo", "ok": true, "rows": [["chicken", 100, "g"], ["avocado", 0.5, "each"]], "seconds": 0.97, "cost": 0.000896}
+{"case": "piper/unit", "ok": true, "rows": [["chicken", 150, "g"], ["carrot", 2, "each"]], "seconds": 0.9, "cost": 0.000872}
+{"case": "piper/unknown", "ok": true, "rows": [["oatmeal", null, null], ["orange juice", 1, "glass"]], "seconds": 0.87, "cost": 0.000848}
+{"case": "human/biscuit", "ok": true, "rows": [["flour", 1, "cup"], ["salt", 0.5, "tsp"], ["baking powder", 2, "tsp"], ["butter", 1, "tbsp"], ["milk", 0.5, "cup"]], "seconds": 0.92, "cost": 0.001216}
+{"case": "human/chocolate", "ok": true, "rows": [["milk", 1, "quart"], ["chocolate", 2, "oz"], ["cornstarch", 1, "tbsp"], ["sugar", 3, "tbsp"], ["water", 2, "tbsp"]], "seconds": 0.97, "cost": 0.001198}
+{"case": "human/salad", "ok": false, "rows": [["dressing egg yolk or olive oil", 1, "each"], ["lemon juice", null, null], ["salt", null, null], ["sugar", 1, "tbsp"]], "seconds": 0.92, "cost": 0.001074}
+{"case": "split/biscuit", "ok": true, "rows": [["flour", 1, "cup"], ["salt", 0.5, "tsp"], ["baking powder", 2, "tsp"], ["butter", 1, "tbsp"], ["milk", 0.5, "cup"]], "seconds": 0.94, "cost": 0.001222}
+{"case": "human/cake", "ok": true, "rows": [["sugar", 1, "cup"], ["egg", 2, "each"], ["water", 0.5, "cup"], ["flour", 1.25, "cup"], ["baking powder", 1.5, "tsp"], ["salt", 1, "pinch"], ["vanilla", 0.5, "tsp"]], "seconds": 1.48, "cost": 0.001442}
+{"case": "split/chocolate", "ok": false, "rows": [["milk", 1, "quart"], ["chocolate", 2, "oz"], ["chocolate", 1, "oz"], ["cornstarch", 1, "tbsp"], ["sugar", 3, "tbsp"], ["hot", 2, "tbsp"]], "seconds": 0.98, "cost": 0.00129}
+{"case": "partial/compound-2", "ok": false, "rows": [["peanut butter", 1, "tbsp"]], "seconds": 0.9, "cost": 0.000782}
+{"case": "split/cake", "ok": true, "rows": [["sugar", 1, "cup"], ["egg", 2, "each"], ["water", 0.5, "cup"], ["flour", 1.25, "cup"], ["baking powder", 1.5, "tsp"], ["salt", 1, "pinch"], ["vanilla", 0.5, "tsp"]], "seconds": 1.41, "cost": 0.001444}
+{"case": "split/salad", "ok": false, "rows": [["dressing egg yolk", 1, "each"], ["cooking or olive oil", null, null], ["lemon juice", null, null], ["salt", null, null], ["sugar", null, null], ["dressing", 1, "tbsp"]], "seconds": 1.09, "cost": 0.001232}
+{"case": "partial/fruit-2", "ok": true, "rows": [["apple", 100, "g"]], "seconds": 0.65, "cost": 0.00076}
+{"case": "partial/fruit-4", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"]], "seconds": 0.58, "cost": 0.000854}
+{"case": "partial/fruit-6", "ok": false, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["recette potato", 0.5, "each"]], "seconds": 0.82, "cost": 0.000984}
+{"case": "partial/late-2", "ok": false, "rows": [["toast", 2, "slice"], ["null", null, null]], "seconds": 0.8, "cost": 0.000822}
+{"case": "partial/late-4", "ok": true, "rows": [["toast", 3, "slice"], ["butter", 1, "tbsp"]], "seconds": 0.64, "cost": 0.00078}
+{"case": "partial/revise-2", "ok": true, "rows": [["egg", 3, "each"]], "seconds": 0.53, "cost": 0.00076}
+{"case": "partial/revise-4", "ok": true, "rows": [["egg", 3, "each"], ["toast", 1, "slice"]], "seconds": 0.72, "cost": 0.000768}
+{"case": "partial/undo-2", "ok": true, "rows": [["rice", 1, "cup"]], "seconds": 0.69, "cost": 0.00076}
+{"case": "partial/undo-4", "ok": true, "rows": [["chicken", 100, "g"]], "seconds": 0.67, "cost": 0.000718}

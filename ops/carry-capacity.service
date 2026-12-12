@@ -1,0 +1,10 @@
+[Unit]
+Description=Claim one Always Free Carry VM in Chicago
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/state/carry-oci/venv/bin/python -B %h/dev/carry-the-calories/ops/capacity.py
+UMask=0077
+NoNewPrivileges=true
+TimeoutStartSec=4min

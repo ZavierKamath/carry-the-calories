@@ -1,0 +1,14 @@
+[
+  ["split", "I split a pizza evenly with my friend. It had eight slices. I left one of my slices on the plate.", [["pizza",3,"slice"]]],
+  ["subtract", "I weighed out two hundred grams of yogurt. I didn't finish it. There were forty grams left.", [["yogurt",160,"g"]]],
+  ["replace", "One cup of milk and one scoop of protein powder. Sorry, replace the milk with half a cup of almond milk, keep the powder.", [["almond milk",0.5,"cup"],["protein powder",1,"scoop"]]],
+  ["scope", "I packed two apples and three bananas. I only ate one of each. My sister had the rest.", [["apple",1,"each"],["banana",1,"each"]]],
+  ["cancel", "I was going to have a ham sandwich. Actually I skipped lunch. Don't log anything.", []],
+  ["fraction", "A third of a cup of oats and three quarters of a cup of milk. Wait, those measurements were the other way around.", [["oat",0.75,"cup"],["milk",0.333,"cup"]]],
+  ["container", "I ate half of a four hundred gram tub of cottage cheese, plus a teaspoon of honey.", [["cottage cheese",200,"g"],["honey",1,"tsp"]]],
+  ["restore", "An egg, a pear and two slices of toast. Scratch the pear. Actually put the pear back, it was the egg I didn't eat.", [["pear",1,"each"],["toast",2,"slice"]]],
+  ["yield", "I cooked six hundred grams of chicken for three equal portions and ate one portion with a cup of rice.", [["chicken",200,"g"],["rice",1,"cup"]]],
+  ["referent", "A hundred grams of blueberries and a hundred grams of strawberries. Double just the second one.", [["blueberry",100,"g"],["strawberry",200,"g"]]],
+  ["unknown", "I had some hummus with four carrots. I don't know how much hummus.", [["hummus",null,null],["carrot",4,"each"]]],
+  ["repair", "I had two bowls of tomato soup. Sorry, just one bowl and four crackers. Add an apple too.", [["tomato soup",1,"bowl"],["cracker",4,"each"],["apple",1,"each"]]]
+]

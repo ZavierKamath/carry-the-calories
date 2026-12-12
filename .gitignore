@@ -5,3 +5,9 @@ venv/
 __pycache__/
 .env
 target/
+iphone/.build/
+iphone/.swiftpm/
+iphone/xtool/
+iphone/Sources/Carry/Local.swift
+iphone/.bsp/
+*.mp4

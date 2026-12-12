@@ -1,0 +1,42 @@
+{"case": "compound", "ok": true, "rows": [["peanut butter", 2, "tbsp"], ["chocolate milk", 1, "cup"]], "seconds": 0.85, "cost": 0.0001596}
+{"case": "repeat", "ok": true, "rows": [["banana", 1, "each"], ["banana", 1, "each"]], "seconds": 0.89, "cost": 0.0001508}
+{"case": "fruit", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["russet potato", 0.5, "each"], ["flour", 0.33, "cup"]], "seconds": 1.1, "cost": 0.0001908}
+{"case": "revise", "ok": true, "rows": [["egg", 3, "each"], ["toast", 1, "slice"]], "seconds": 1.19, "cost": 0.000154}
+{"case": "noise", "ok": true, "rows": [], "seconds": 0.56, "cost": 0.0001288}
+{"case": "undo", "ok": true, "rows": [["chicken", 100, "g"], ["avocado", 0.5, "each"]], "seconds": 1.03, "cost": 0.0001612}
+{"case": "tail", "ok": true, "rows": [["greek yogurt", 200, "g"]], "seconds": 0.95, "cost": 0.0001556}
+{"case": "unit", "ok": true, "rows": [["chicken", 150, "g"], ["carrot", 2, "each"]], "seconds": 0.81, "cost": 0.0001572}
+{"case": "fraction", "ok": true, "rows": [["cooked rice", 1.5, "cup"], ["pea", 0.25, "cup"], ["olive oil", 2, "tsp"]], "seconds": 1.1, "cost": 0.0001796}
+{"case": "unknown", "ok": true, "rows": [["oatmeal", null, null], ["orange juice", 1, "glass"]], "seconds": 1.08, "cost": 0.0001536}
+{"case": "late", "ok": true, "rows": [["toast", 3, "slice"], ["butter", 1, "tbsp"]], "seconds": 0.97, "cost": 0.0001572}
+{"case": "piper/compound", "ok": true, "rows": [["peanut butter", 2, "tbsp"], ["chocolate milk", 1, "cup"]], "seconds": 0.94, "cost": 0.0001596}
+{"case": "simple", "ok": true, "rows": [["egg", 2, "each"], ["bacon strip", 3, "each"]], "seconds": 1.02, "cost": 0.0001532}
+{"case": "piper/fraction", "ok": true, "rows": [["cooked rice", 1.5, "cup"], ["pea", 0.25, "cup"], ["olive oil", 2, "tsp"]], "seconds": 0.93, "cost": 0.0001796}
+{"case": "piper/noise", "ok": true, "rows": [], "seconds": 0.7, "cost": 0.0001288}
+{"case": "piper/late", "ok": true, "rows": [["toast", 3, "slice"], ["butter", 1, "tbsp"]], "seconds": 0.82, "cost": 0.0001572}
+{"case": "piper/fruit", "ok": false, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["potato", 0.5, "each"], ["flour", 0.33, "cup"]], "seconds": 1.35, "cost": 0.0001884}
+{"case": "piper/simple", "ok": true, "rows": [["egg", 2, "each"], ["bacon strip", 3, "each"]], "seconds": 0.74, "cost": 0.0001532}
+{"case": "piper/revise", "ok": true, "rows": [["egg", 3, "each"], ["toast", 1, "slice"]], "seconds": 0.86, "cost": 0.000154}
+{"case": "piper/repeat", "ok": true, "rows": [["banana", 1, "each"], ["banana", 1, "each"]], "seconds": 1.29, "cost": 0.0001508}
+{"case": "piper/tail", "ok": true, "rows": [["greek yogurt", 200, "g"]], "seconds": 1.01, "cost": 0.000156}
+{"case": "piper/undo", "ok": false, "rows": [["rice", 1, "cup"], ["chicken", 100, "g"], ["avocado", 0.5, "each"]], "seconds": 0.83, "cost": 0.0001728}
+{"case": "piper/unit", "ok": true, "rows": [["chicken", 150, "g"], ["carrot", 2, "each"]], "seconds": 0.8, "cost": 0.0001568}
+{"case": "piper/unknown", "ok": true, "rows": [["oatmeal", null, null], ["orange juice", 1, "glass"]], "seconds": 0.82, "cost": 0.0001536}
+{"case": "human/biscuit", "ok": false, "rows": [["flour", 1, "cup"], ["salt", 0.5, "tsp"], ["baking powder", 2, "tsp"], ["cold butter", 1, "tbsp"], ["milk", 0.5, "cup"]], "seconds": 1.26, "cost": 0.0002112}
+{"case": "human/chocolate", "ok": true, "rows": [["milk", 1, "quart"], ["chocolate", 2, "oz"], ["cornstarch", 1, "tbsp"], ["sugar", 3, "tbsp"], ["water", 2, "tbsp"]], "seconds": 1.19, "cost": 0.0002076}
+{"case": "human/cake", "ok": false, "rows": [["sugar", 1, "cup"], ["egg", 2, "each"], ["hot water", 0.5, "cup"], ["flour", 1.25, "cup"], ["baking powder", 1.5, "tsp"], ["salt", 1, "pinch"], ["vanilla", 0.5, "tsp"]], "seconds": 1.55, "cost": 0.0002484}
+{"case": "split/biscuit", "ok": true, "rows": [["flour", 1, "cup"], ["salt", 0.5, "tsp"], ["baking powder", 2, "tsp"], ["butter", 1, "tbsp"], ["milk", 0.5, "cup"]], "seconds": 1.4, "cost": 0.0002124}
+{"case": "split/chocolate", "ok": false, "rows": [["milk", 1, "quart"], ["chocolate", 2, "oz"], ["chocolate", 1, "oz"], ["cornstarch", 1, "tbsp"], ["sugar", 3, "tbsp"]], "seconds": 1.2, "cost": 0.0002084}
+{"case": "human/salad", "ok": false, "rows": [["egg yolk", 1, "each"], ["olive oil", 1, "tbsp"], ["lemon juice", 1, "tbsp"], ["salt", 1, "tbsp"], ["sugar", 1, "tbsp"]], "seconds": 2.36, "cost": 0.0002036}
+{"case": "split/cake", "ok": false, "rows": [["sugar", 1, "cup"], ["egg", 2, "each"], ["hot water", 0.5, "cup"], ["flour", 1.25, "cup"], ["baking powder", 1.5, "tsp"], ["salt", 1, "pinch"], ["vanilla", 0.5, "tsp"]], "seconds": 1.59, "cost": 0.0002488}
+{"case": "partial/compound-2", "ok": false, "rows": [["peanut butter", 1, "tbsp"]], "seconds": 0.7, "cost": 0.0001436}
+{"case": "split/salad", "ok": false, "rows": [["egg yolk", 1, "each"], ["olive oil", 1, "tbsp"], ["lemon juice", null, null], ["salt", null, null], ["sugar", null, null]], "seconds": 1.1, "cost": 0.0001968}
+{"case": "partial/fruit-2", "ok": false, "rows": [["apple", 100, "g"], ["apple", 200, "g"]], "seconds": 0.88, "cost": 0.0001504}
+{"case": "partial/fruit-4", "ok": true, "rows": [["apple", 100, "g"], ["banana", 200, "g"]], "seconds": 0.84, "cost": 0.0001532}
+{"case": "partial/late-2", "ok": false, "rows": [["toast", 2, "slice"], ["spread", 1, "tbsp"]], "seconds": 0.75, "cost": 0.0001516}
+{"case": "partial/revise-2", "ok": true, "rows": [["egg", 3, "each"]], "seconds": 0.69, "cost": 0.0001392}
+{"case": "partial/fruit-6", "ok": false, "rows": [["apple", 100, "g"], ["banana", 200, "g"], ["potato", 50, "g"]], "seconds": 1.02, "cost": 0.0001696}
+{"case": "partial/late-4", "ok": true, "rows": [["toast", 3, "slice"], ["butter", 1, "tbsp"]], "seconds": 0.95, "cost": 0.000156}
+{"case": "partial/revise-4", "ok": true, "rows": [["egg", 3, "each"], ["toast", 1, "slice"]], "seconds": 0.81, "cost": 0.0001536}
+{"case": "partial/undo-2", "ok": false, "rows": [["rice", 1, "cup"], ["rice", 100, "g"]], "seconds": 0.83, "cost": 0.0001504}
+{"case": "partial/undo-4", "ok": true, "rows": [["chicken", 100, "g"]], "seconds": 0.83, "cost": 0.0001436}
