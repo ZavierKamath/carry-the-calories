@@ -8,6 +8,18 @@ See docs/ for more info
 
 Carry the Calories is a voice-first SwiftUI food diary with a private Rust API.
 
+## Linux desktop
+
+Run `desktop/install.sh` to build the Rust and GPUI app and install it for your user. On Omarchy this also puts a fork and knife beside the clock. Click for today's calories and protein, or right-click to open the notebook. The bar runs `carry --summary` once per opening. It does not keep GPUI, an audio recorder or a network connection running.
+
+The desktop uses the iPhone build's `iphone.json`, Secret Service key and Tailscale API described below. It never needs database or AI credentials. Install Rust, the GPUI Linux build dependencies, `secret-tool`, FFmpeg with PulseAudio support and Superwhisper. The notebook syncs on open, focus and after saves. Click the refresh icon to sync by hand. Day boundaries follow the phone's 4 a.m. rule in the computer's local time zone.
+
+- **Dictate** records up to three minutes. Finish sends the temporary WAV to your configured Superwhisper service, which may transcribe in the cloud and keep history. Carry sends the transcript to `/interpret`. Check the draft before saving. Escape cancels a recording without sending it.
+- **Recipes** lets you dictate or type a recipe. Saving a batch alone adds no food to the diary. Select a saved batch and enter grams or a fraction like `1/4` to review a portion.
+- **Ctrl+D** starts recording. **Ctrl+T** opens a description field without the mic. **Ctrl+N** adds food manually. **Ctrl+R** refreshes. Use Tab to move between fields, Enter to continue, Escape to go back and Ctrl+Q to close.
+
+From `desktop/`, run `cargo test --release --locked` for the unit and API tests. Run `xvfb-run -a -s '-screen 0 1000x900x24' python tests/window.py` for the GPUI window test. It uses `xdotool`, an isolated HTTP fixture and fake audio tools. Set `CARRY_SHOTS` to an existing directory to capture each screen with ImageMagick.
+
 ## Personal build on Linux
 
 - Keep Tailscale connected on the iPhone and development machine.

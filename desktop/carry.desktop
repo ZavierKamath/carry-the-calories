@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Carry the Calories
+Comment=Dictate meals and recipes and check today's totals
+Exec=carry
+Icon=carry
+StartupWMClass=carry
+Terminal=false
+Categories=Utility;
+Actions=Dictate;Recipe;
+
+[Desktop Action Dictate]
+Name=Dictate a meal
+Exec=carry --dictate
+
+[Desktop Action Recipe]
+Name=Dictate a recipe
+Exec=carry --recipe

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "zav.carry",
+  "name": "Carry the Calories",
+  "version": "0.1.0",
+  "author": "zav",
+  "description": "Check today's calories and protein or dictate a meal or recipe.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Carry the Calories",
+    "description": "Show the day's totals on click.",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

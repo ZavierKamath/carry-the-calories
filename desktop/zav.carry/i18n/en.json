@@ -1,0 +1,11 @@
+{
+  "title": "Carry the Calories",
+  "today": "Today",
+  "calories": "%1 kcal",
+  "protein": "%1 g protein",
+  "loading": "Opening your note…",
+  "failure": "Can't sync. Open Carry to retry.",
+  "open": "Open",
+  "dictate": "Dictate",
+  "recipe": "Recipe"
+}
