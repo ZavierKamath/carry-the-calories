@@ -106,7 +106,7 @@ struct LogControls: View {
 }
 
 struct Preferences: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   @AppStorage("debugHistory") private var history = ""
   @AppStorage("previewInterval") private var interval: Double = 1.5
   @State private var confirm = false

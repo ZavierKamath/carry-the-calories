@@ -6,7 +6,7 @@ struct ReviewField: Hashable {
 }
 
 struct ReviewRow: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   let row: Entry
   @Binding var correction: String?
   @Binding var invalid: Bool

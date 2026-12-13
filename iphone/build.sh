@@ -31,7 +31,7 @@ enum Local {{
 }}
 ''')
 PY
-xtool dev build </dev/null
+xtool dev build --configuration release </dev/null
 # xtool's default run signs before App Shortcuts training. Package the compiler's
 # const values first, using the installed identifier (including xtool's team prefix).
 app=xtool/Carry.app
@@ -50,6 +50,6 @@ python "$HOME/Code/omarchy-apple-dev/tools/appintentsmeta.py" \
   --module-name Carry --output "$app" --xcode-version 27A9275 \
   --bundle-identifier "XTL-${CTC_TEAM}.com.zavierkamath.CarryCalories" \
   --ssu-resources "$sdk.SiriSSUKitModel" \
-  --const-values .build/out/Intermediates.noindex/Carry.build/Debug-iphoneos/Carry-t.build/Objects-normal/arm64/*.swiftconstvalues
+  --const-values .build/out/Intermediates.noindex/Carry.build/Release-iphoneos/Carry-t.build/Objects-normal/arm64/*.swiftconstvalues
 python check-shortcuts.py
 if [[ ${1:-build} == run ]]; then xtool install --usb "$app" </dev/null; fi

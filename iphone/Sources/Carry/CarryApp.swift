@@ -18,10 +18,10 @@ func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
 }
 
 @main struct CarryApp: App {
-  @StateObject private var diary = Diary()
+  @State private var diary = Diary()
   init() { CarryShortcuts.updateAppShortcutParameters() }
   var body: some Scene {
-    WindowGroup { Notebook().environmentObject(diary).preferredColorScheme(.light) }
+    WindowGroup { Notebook().environment(diary).preferredColorScheme(.light) }
   }
 }
 struct Columns: View {
@@ -54,9 +54,10 @@ struct Notebook: View {
   @AppStorage("sawIntroduction") private var sawIntro = false
   @State private var replay = false
   private var welcoming: Bool { !d.api.demo && (!sawIntro || replay) }
-  @EnvironmentObject var d: Diary
+  @Environment(Diary.self) private var d
   @Environment(\.scenePhase) var phase
   var body: some View {
+    @Bindable var d = d
     ZStack(alignment: .bottom) {
       Color.paper.ignoresSafeArea()
       VStack(spacing: 0) {
@@ -155,7 +156,8 @@ struct Notebook: View {
       }
   }
   var header: some View {
-    VStack(alignment: .leading, spacing: -5) {
+    @Bindable var d = d
+    return VStack(alignment: .leading, spacing: -5) {
       HStack(spacing: 0) {
         if !d.today && !d.past {
           Button {

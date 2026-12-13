@@ -1,16 +1,6 @@
 import Foundation
 import SwiftUI
 
-struct Entry: Codable, Identifiable, Equatable {
-  var id = UUID()
-  var datetime = Date()
-  var name: String
-  var calories: Double
-  var protein: Double
-  var grams: Double?
-  // Preserve the local 4 a.m. assignment when travelling, including NIT history.
-  var diary_day: String?
-}
 struct Estimate: Codable {
   var name: String
   var calories: Double?
@@ -114,32 +104,32 @@ struct API {
 }
 
 enum Stage { case idle, preparing, listening, checking, review, failed }
-@MainActor final class Diary: ObservableObject {
+@MainActor @Observable final class Diary {
   private let demo = ProcessInfo.processInfo.arguments.contains("--showcase")
   var api: API { API(demo: demo, trace: session, origin: stage == .idle ? "app" : "dictation") }
-  @Published var rows: [Entry] = [] { didSet { indexDays() } }
-  private var byDay: [Date: [Entry]] = [:]
-  var loggedDays: [Date] { byDay.keys.sorted(by: >) }
-  @Published var day = Calendar.current.diaryDay(containing: Date())
-  @Published var past = false
-  @Published var period = 7
-  @Published var protein = false
-  @Published var edit: Entry?
-  @Published var stage = Stage.idle
-  @Published var text = ""
-  @Published var draft: [Entry] = []
-  @Published var batch: Recipe?
-  @Published var recipeMode = false
-  @Published var showingBook = false
-  @Published var freshEntries: [UUID] = []
-  @Published private(set) var undoable: [Entry] = []
-  @Published var confirmation: String?
+  private let storage = DiaryStorage()
+  private(set) var index: DiaryIndex?
+  private var rows: [Entry] { index?.rows ?? [] }
+  var day = Calendar.current.diaryDay(containing: Date())
+  var past = false
+  var period = 7
+  var protein = false
+  var edit: Entry?
+  var stage = Stage.idle
+  var text = ""
+  var draft: [Entry] = []
+  var batch: Recipe?
+  var recipeMode = false
+  var showingBook = false
+  var freshEntries: [UUID] = []
+  private(set) var undoable: [Entry] = []
+  var confirmation: String?
   private var linked: [UUID: Portion] = [:]
-  @Published var syncNotice: String?
-  @Published var notice: String?
-  @Published var saving = false
-  @Published var loading = false
-  private var lastDay = Calendar.current.diaryDay(containing: Date())
+  var syncNotice: String?
+  var notice: String?
+  var saving = false
+  var loading = false
+  private var currentDay = Calendar.current.diaryDay(containing: Date())
   private var speech: Dictation?
   private var tick: Task<Void, Never>?
   private var session = UUID()
@@ -150,80 +140,58 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
   private var lastSent = ""
   private var generation = 0
   private var dayCalendar: Calendar { Calendar.current }
-  var today: Bool { day == date(0) }
+  var today: Bool { day == currentDay }
   var selectingPast: Bool { !today || past }
-  var cache: URL {
-    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent("carry.json")
-  }
-  private func indexDays() {
-    let calendar = dayCalendar
-    let date = DateFormatter()
-    date.locale = Locale(identifier: "en_US_POSIX")
-    date.dateFormat = "yyyy-MM-dd"
-    date.timeZone = calendar.timeZone
-    byDay = Dictionary(grouping: rows) { row in
-      row.diary_day.flatMap { date.date(from: $0) } ?? calendar.diaryDay(containing: row.datetime)
-    }
-  }
   func history() -> HistorySummary {
-    let calendar = dayCalendar
-    let today = date(0)
-    var logs: [Int: DayTotal] = [:]
-    for (date, entries) in byDay {
-      guard let offset = calendar.dateComponents([.day], from: date, to: today).day else {
-        continue
-      }
-      logs[offset] = DayTotal(calories: sum(entries), protein: sum(entries, true))
-    }
-    return HistorySummary(logs: logs, period: period)
+    index?.history(today: currentDay, period: period, calendar: dayCalendar)
+      ?? HistorySummary(logs: [:], period: period)
   }
   func on(_ date: Date) -> [Entry] {
-    byDay[dayCalendar.startOfDay(for: date)] ?? []
+    index?.byDay[dayCalendar.startOfDay(for: date)] ?? []
   }
   func date(_ ago: Int) -> Date {
-    dayCalendar.date(byAdding: .day, value: -ago, to: dayCalendar.diaryDay(containing: Date()))!
+    dayCalendar.date(byAdding: .day, value: -ago, to: currentDay)!
   }
   func select(_ date: Date) {
     day = date
     past = false
   }
   func rollDay() {
-    let current = date(0)
-    if day == lastDay && day != current { day = current }
-    lastDay = current
+    let current = dayCalendar.diaryDay(containing: Date())
+    if day == currentDay && day != current { day = current }
+    currentDay = current
   }
   func entryDate() -> Date {
     let calendar = dayCalendar
     let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!
-    let last = on(day).map(\.datetime).filter { calendar.diaryDay(containing: $0) == day }.max()
+    let last = on(day).last { calendar.diaryDay(containing: $0.datetime) == day }?.datetime
     let appended = last?.addingTimeInterval(0.01) ?? day
     let target = max(appended, today ? Date() : noon)
     return calendar.diaryDay(containing: target) == day ? target : noon
   }
-  func store(_ items: [Entry]) {
-    generation += 1
-    rows = items.sorted { $0.datetime < $1.datetime }
-    if !api.demo {
-      try? FileManager.default.createDirectory(
-        at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try? JSONEncoder().encode(rows).write(to: cache, options: [.atomic, .completeFileProtection])
-    }
+  private func loadCache() async {
+    guard !demo, index == nil else { return }
+    let cached = await storage.load()
+    if index == nil { index = cached }
+  }
+  func store(_ items: [Entry], refreshVersion: Int? = nil) async {
+    // Invalidate in-flight refreshes before yielding for a local save or undo.
+    if refreshVersion == nil { generation += 1 }
+    guard let prepared = await storage.prepare(items, replacing: index) else { return }
+    if let refreshVersion, refreshVersion != generation { return }
+    index = prepared
+    if !demo { try? await storage.save(prepared.rows) }
   }
   func refresh() async {
     guard !loading else { return }
     rollDay()
     loading = true
     defer { loading = false }
-    if !api.demo, rows.isEmpty, let data = try? Data(contentsOf: cache),
-      let saved = try? JSONDecoder().decode([Entry].self, from: data)
-    {
-      rows = saved
-    }
+    await loadCache()
     let version = generation
     do {
       let fresh = try await api.all()
-      if version == generation { store(fresh) }
+      if version == generation { await store(fresh, refreshVersion: version) }
       syncNotice = nil
     } catch {
       guard !Task.isCancelled, version == generation else { return }
@@ -249,10 +217,12 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     do {
       if delete { try await api.remove(items[0]) } else { try await api.save(items, batch: recipe) }
       if !items.isEmpty {
-        let added = items.filter { item in !rows.contains { $0.id == item.id } }.map(\.id)
-        undoable = delete ? [] : items.filter { added.contains($0.id) }
-        if !delete { celebrate(added) }
-        store(rows.filter { old in !items.contains { $0.id == old.id } } + (delete ? [] : items))
+        await loadCache()
+        let added = items.filter { index?.ids.contains($0.id) != true }
+        undoable = delete ? [] : added
+        if !delete { celebrate(added.map(\.id)) }
+        let changed = Set(items.map(\.id))
+        await store(rows.filter { !changed.contains($0.id) } + (delete ? [] : items))
       }
       if let recipe {
         confirmation = "Saved \(recipe.name)"
@@ -278,7 +248,7 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     do {
       for entry in added {
         try await api.remove(entry)
-        store(rows.filter { $0.id != entry.id })
+        await store(rows.filter { $0.id != entry.id })
       }
     } catch {
       notice = "Couldn't undo all entries. Check your note."

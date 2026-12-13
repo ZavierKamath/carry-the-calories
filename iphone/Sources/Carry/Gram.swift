@@ -3,6 +3,7 @@ import SwiftUI
 enum GramRole { case idle, chef, listening, review }
 
 struct Gram: View {
+  private static let illustration = UIImage(data: Local.gram)!
   var smiling = false
   var role: GramRole = .idle
   var corrected = false
@@ -11,7 +12,7 @@ struct Gram: View {
   @State private var taps = 0
 
   var body: some View {
-    Image(uiImage: UIImage(data: Local.gram)!).resizable().scaledToFit()
+    Image(uiImage: Self.illustration).resizable().scaledToFit()
       .overlay {
         // Cover just the eyes in the 460 × 400 illustration, leaving the cheeks intact.
         Canvas { ctx, size in

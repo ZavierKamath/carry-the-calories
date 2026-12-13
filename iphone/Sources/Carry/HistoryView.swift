@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct History: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   private var color: Color { d.protein ? .rust : .pencil }
   private var metric: String { d.protein ? "Protein" : "Calories" }
 
@@ -10,9 +10,11 @@ struct History: View {
   }
 
   var body: some View {
+    @Bindable var d = d
     let history = d.history()
     let dates = (1...d.period).map { d.date($0) }
-    let cutoff = d.date(d.period)
+    let cutoff = dates.last!
+    let older = d.index?.loggedDays.filter { $0 < cutoff } ?? []
     VStack(spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(history.average.map { number(value($0).rounded()) } ?? "—")
@@ -51,8 +53,8 @@ struct History: View {
       Divider().overlay(Color.muted.opacity(0.4))
       ScrollView {
         LazyVStack(spacing: 0) {
-          ForEach(dates + d.loggedDays.filter { $0 < cutoff }, id: \.self) { date in
-            let rows = d.on(date)
+          ForEach(dates + older, id: \.self) { date in
+            let total = d.index?.totals[date]
             Button {
               d.select(date)
             } label: {
@@ -61,7 +63,7 @@ struct History: View {
                   date == dates[0] ? "Yesterday" : date.formatted(.dateTime.weekday().month().day())
                 )
                 Spacer()
-                Text(rows.isEmpty ? "—" : number(sum(rows, d.protein)) + (d.protein ? "g" : ""))
+                Text(total.map { number(value($0)) + (d.protein ? "g" : "") } ?? "—")
                   .foregroundStyle(color).monospacedDigit()
               }.font(.system(size: 16)).frame(height: 45).contentShape(Rectangle())
             }

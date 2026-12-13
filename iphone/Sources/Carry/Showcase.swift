@@ -102,7 +102,7 @@ extension Diary {
         }
       }
       try await api.save(seed)
-      store(try await api.all())
+      await store(try await api.all())
       await wait(0.7)
       guard
         let window = UIApplication.shared.connectedScenes.compactMap({

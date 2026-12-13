@@ -42,7 +42,7 @@ private struct IngredientRow: View {
 }
 
 struct RecipeBook: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   @State private var recipes: [Recipe] = []
   @State private var editing: Recipe?
   @State private var loading = true
@@ -131,7 +131,7 @@ struct RecipeBook: View {
 }
 
 private struct BatchPage: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   @State var recipe: Recipe
   let updated: (Recipe) -> Void
   @State private var editing: Recipe?
@@ -223,7 +223,7 @@ private struct BatchPage: View {
 }
 
 struct RecipeEditor: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   @Environment(\.dismiss) private var dismiss
   @State var recipe: Recipe
   let review: Bool
@@ -336,7 +336,7 @@ struct RecipeEditor: View {
 }
 
 private struct IngredientEditor: View {
-  @EnvironmentObject private var d: Diary
+  @Environment(Diary.self) private var d
   @Environment(\.dismiss) private var dismiss
   @State var item: Ingredient
   let save: (Ingredient) -> Void

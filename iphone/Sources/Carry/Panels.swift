@@ -36,12 +36,12 @@ extension View {
   }
 }
 struct Editor: View {
-  @EnvironmentObject var d: Diary
+  @Environment(Diary.self) private var d
   @State var entry: Entry
   @State private var confirm = false
   @FocusState private var focus: Bool
   var existing: Bool {
-    d.rows.contains { $0.id == entry.id } || d.draft.contains { $0.id == entry.id }
+    d.index?.ids.contains(entry.id) == true || d.draft.contains { $0.id == entry.id }
   }
   var valid: Bool {
     !entry.name.trimmingCharacters(in: .whitespaces).isEmpty && entry.calories >= 0
@@ -90,7 +90,7 @@ struct Editor: View {
   }
 }
 struct VoicePanel: View {
-  @EnvironmentObject var d: Diary
+  @Environment(Diary.self) private var d
   @State private var editingRecipe: Recipe?
   @State private var correction: String?
   @FocusState private var typing: ReviewField?
@@ -111,6 +111,7 @@ struct VoicePanel: View {
     }
   }
   var body: some View {
+    @Bindable var d = d
     VStack(spacing: 10) {
       PanelTitle(name: title) {
         d.dismiss()
