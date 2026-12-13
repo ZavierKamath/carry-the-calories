@@ -81,19 +81,54 @@ impl Total {
     }
 }
 
-pub fn totals(rows: &[Entry]) -> BTreeMap<Day, Total> {
-    let mut days = BTreeMap::<Day, Total>::new();
-    for row in rows {
-        days.entry(row.day()).or_default().add(row);
+/// The API streams entries in timestamp order. Index them once during sync so
+/// painting a note and editing a row only touch the selected day.
+#[derive(Default)]
+pub struct Diary {
+    rows: BTreeMap<Day, Vec<Entry>>,
+    pub totals: BTreeMap<Day, Total>,
+}
+
+impl Diary {
+    pub fn push(&mut self, entry: Entry) {
+        let day = entry.day();
+        self.totals.entry(day).or_default().add(&entry);
+        self.rows.entry(day).or_default().push(entry);
     }
-    days
+
+    pub fn on(&self, day: Day) -> &[Entry] {
+        self.rows.get(&day).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn apply(&mut self, day: Day, additions: Vec<Entry>, delete: Option<Uuid>) {
+        if additions.is_empty() && delete.is_none() {
+            return;
+        }
+        let rows = self.rows.entry(day).or_default();
+        rows.retain(|e| Some(e.id) != delete && !additions.iter().any(|n| n.id == e.id));
+        rows.extend(additions);
+        if rows.is_empty() {
+            self.rows.remove(&day);
+            self.totals.remove(&day);
+        } else {
+            rows.sort_by_key(|e| e.datetime);
+            let mut total = Total::default();
+            for row in rows {
+                total.add(row);
+            }
+            self.totals.insert(day, total);
+        }
+    }
 }
 
 // Only the Past chart fills incomplete days. Never use estimates for the notebook or bar.
 pub fn chart(days: &BTreeMap<Day, Total>, end: Day, period: u64) -> Vec<(Total, bool)> {
-    let complete: Vec<_> = days
-        .iter()
-        .filter(|(d, t)| **d < end && t.calories >= 1000.)
+    // No estimate can need more than seven complete days before the chart.
+    let mut complete: Vec<_> = days
+        .range(..end)
+        .rev()
+        .filter(|(_, t)| t.calories >= 1000.)
+        .take(period as usize + 7)
         .collect();
     let Some((&first, _)) = days.first_key_value() else {
         return vec![];
@@ -109,9 +144,8 @@ pub fn chart(days: &BTreeMap<Day, Total>, end: Day, period: u64) -> Vec<(Total, 
             if let Some(actual) = days.get(&day).filter(|t| t.calories >= 1000.) {
                 return (*actual, false);
             }
-            let mut near = complete.clone();
-            near.sort_by_key(|(d, _)| ((**d - day).num_days().abs(), **d));
-            near.truncate(7);
+            complete.sort_unstable_by_key(|(d, _)| ((**d - day).num_days().abs(), **d));
+            let near = &complete[..complete.len().min(7)];
             let count = near.len() as f64;
             (
                 Total {
@@ -283,6 +317,26 @@ mod tests {
         let mut row = Entry::new(today(), &[]);
         row.diary_day = Some(today() - Days::new(5));
         assert_eq!(row.day(), today() - Days::new(5));
+    }
+
+    #[test]
+    fn edits_replace_only_the_selected_day() {
+        let day = today();
+        let past = day - Days::new(1);
+        let mut diary = Diary::default();
+        let mut row = Entry::new(day, &[]);
+        row.calories = 50.;
+        diary.push(row.clone());
+        diary.push(Entry::new(past, &[]));
+        row.calories = 100.;
+        let id = row.id;
+        diary.apply(day, vec![row], None);
+        assert_eq!(diary.on(day).len(), 1);
+        assert_eq!(diary.totals[&day].calories, 100.);
+        diary.apply(day, vec![], Some(id));
+        assert!(diary.on(day).is_empty());
+        assert!(!diary.totals.contains_key(&day));
+        assert_eq!(diary.on(past).len(), 1);
     }
 
     #[test]

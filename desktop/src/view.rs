@@ -94,19 +94,14 @@ impl Notebook {
     }
     fn note(&self, cx: &Context<Self>) -> Div {
         let mut list = scroll("foods");
-        for (i, e) in self
-            .logs
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.day() == self.day)
-        {
+        for (i, e) in self.diary.on(self.day).iter().enumerate() {
             list = list.child(
                 tap(cx, ("log", i), Action::Edit(e.id))
                     .w_full()
                     .child(food(e)),
             );
         }
-        if !self.totals.contains_key(&self.day) {
+        if self.diary.on(self.day).is_empty() {
             list = list.child(hint(if self.loaded {
                 "Tap Dictate and say what you ate."
             } else if self.syncing {
@@ -118,7 +113,11 @@ impl Notebook {
         let mut result = col().flex_1().min_h_0().child(labels("FOOD")).child(list);
         if self.loaded {
             result = result.child(total(
-                self.totals.get(&self.day).copied().unwrap_or_default(),
+                self.diary
+                    .totals
+                    .get(&self.day)
+                    .copied()
+                    .unwrap_or_default(),
             ));
         }
         result
@@ -150,7 +149,7 @@ impl Notebook {
             .child(self.nav(cx))
     }
     fn history(&self, cx: &Context<Self>) -> Div {
-        let bars = chart(&self.totals, self.current, self.period);
+        let bars = chart(&self.diary.totals, self.current, self.period);
         let mut list = scroll("history").child(row().justify_between().flex_none().children(
             [7, 14, 30].map(|n| {
                 tap(cx, ("period", n as u64), Action::Range(n as u64))
@@ -191,7 +190,7 @@ impl Notebook {
             .map(|i| self.current - Days::new(i))
             .collect();
         let last = *dates.last().unwrap();
-        dates.extend(self.totals.range(..last).rev().map(|(&d, _)| d));
+        dates.extend(self.diary.totals.range(..last).rev().map(|(&d, _)| d));
         for (i, day) in dates.into_iter().enumerate() {
             let name = day
                 .format(if (self.current - day).num_days() > 300 {
@@ -200,7 +199,7 @@ impl Notebook {
                     "%a, %b %-d"
                 })
                 .to_string();
-            let item = if let Some(t) = self.totals.get(&day) {
+            let item = if let Some(t) = self.diary.totals.get(&day) {
                 line(name, String::new(), *t)
             } else {
                 row()
@@ -397,7 +396,7 @@ impl Render for Notebook {
                 } else {
                     self.day.format("%b %-d").to_string()
                 },
-                if self.totals.contains_key(&self.day) {
+                if !self.diary.on(self.day).is_empty() {
                     ""
                 } else {
                     "chef"

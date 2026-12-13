@@ -17,7 +17,8 @@ BarWidget {
   function close() { popupOpen = false }
   function launch(option) {
     close()
-    Quickshell.execDetached(option ? [binary, option] : ["omarchy-launch-or-focus", "^carry$", "--", binary])
+    Quickshell.execDetached(option ? [binary, "--compact", option]
+                                   : ["omarchy-launch-or-focus", "^carry$", "--", binary, "--compact"])
   }
   function amount(value) {
     const rounded = Math.round(value * 10) / 10

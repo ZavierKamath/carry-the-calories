@@ -12,6 +12,8 @@ Carry the Calories is a voice-first SwiftUI food diary with a private Rust API.
 
 Run `desktop/install.sh` to build the Rust and GPUI app and install it for your user. On Omarchy this also puts a fork and knife beside the clock. Click for today's calories and protein, or right-click to open the notebook. The bar runs `carry --summary` once per opening. It does not keep GPUI, an audio recorder or a network connection running.
 
+The launcher and widget use `carry --compact` to open a 460 × 620 floating window on Hyprland. This keeps the graphics buffers small on scaled displays without changing your window rules. Run `carry` in a terminal for normal tiling. On NVIDIA Wayland, the installed launcher tries Vulkan first to avoid loading a second graphics stack. It retries with GPUI's usual driver selection if opening the window fails.
+
 The desktop uses the iPhone build's `iphone.json`, Secret Service key and Tailscale API described below. It never needs database or AI credentials. Install Rust, the GPUI Linux build dependencies, `secret-tool`, FFmpeg with PulseAudio support and Superwhisper. The notebook syncs on open, focus and after saves. Click the refresh icon to sync by hand. Day boundaries follow the phone's 4 a.m. rule in the computer's local time zone.
 
 - **Dictate** records up to three minutes. Finish sends the temporary WAV to your configured Superwhisper service, which may transcribe in the cloud and keep history. Carry sends the transcript to `/interpret`. Check the draft before saving. Escape cancels a recording without sending it.

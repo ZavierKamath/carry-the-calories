@@ -2,7 +2,7 @@ use crate::{api::Api, diary::*, field::Field, paper::*, voice::Recording};
 use anyhow::{Result, ensure};
 use chrono::{Days, Local, TimeZone};
 use gpui::{prelude::*, *};
-use std::{collections::BTreeMap, time::Duration};
+use std::time::Duration;
 use uuid::Uuid;
 
 #[path = "view.rs"]
@@ -44,8 +44,7 @@ pub struct Notebook {
     day: Day,
     current: Day,
     period: u64,
-    logs: Vec<Entry>,
-    totals: BTreeMap<Day, Total>,
+    diary: Diary,
     loaded: bool,
     syncing: bool,
     revision: u64,
@@ -75,8 +74,7 @@ impl Notebook {
             day: current,
             current,
             period: 7,
-            logs: vec![],
-            totals: BTreeMap::new(),
+            diary: Diary::default(),
             loaded: false,
             syncing: false,
             revision: 0,
@@ -157,8 +155,7 @@ impl Notebook {
                     Ok(rows) => {
                         s.loaded = true;
                         s.sync_error = None;
-                        s.totals = totals(&rows);
-                        s.logs = rows;
+                        s.diary = rows;
                     }
                     Err(e) => s.sync_error = Some(e.to_string()),
                 }
@@ -274,11 +271,7 @@ impl Notebook {
             },
             move |s, commit, w, cx| {
                 s.revision += 1;
-                s.logs
-                    .retain(|e| Some(e.id) != delete && !commit.rows.iter().any(|n| n.id == e.id));
-                s.logs.extend(commit.rows);
-                s.logs.sort_by_key(|e| e.datetime);
-                s.totals = totals(&s.logs);
+                s.diary.apply(s.day, commit.rows, delete);
                 s.notice = commit.batch.map(|b| format!("Saved {}", b.name));
                 s.change(Page::Note, w, cx);
                 s.refresh(cx);
@@ -319,7 +312,7 @@ impl Notebook {
                 );
                 self.transcript = text.clone();
                 let recipe = self.recipe;
-                let first = Entry::new(self.day, &self.logs);
+                let first = Entry::new(self.day, self.diary.on(self.day));
                 self.run(
                     "Checking…",
                     w,
@@ -352,7 +345,8 @@ impl Notebook {
             Page::Portion => {
                 let recipe = &self.book[self.selected];
                 let grams = recipe.parse_weight(&self.value(0, cx))?;
-                self.draft.rows = vec![recipe.portion(Entry::new(self.day, &self.logs), grams)?];
+                self.draft.rows =
+                    vec![recipe.portion(Entry::new(self.day, self.diary.on(self.day)), grams)?];
                 self.change(Page::Review, w, cx);
             }
             _ => (),
@@ -373,13 +367,13 @@ impl Notebook {
             Action::Past => self.change(Page::Past, w, cx),
             Action::Range(period) => self.period = period,
             Action::Refresh => self.refresh(cx),
-            Action::Manual => self.edit(Entry::new(self.day, &self.logs), w, cx),
+            Action::Manual => self.edit(Entry::new(self.day, self.diary.on(self.day)), w, cx),
             Action::Edit(id) => {
                 if let Some(e) = self
                     .draft
                     .rows
                     .iter()
-                    .chain(&self.logs)
+                    .chain(self.diary.on(self.day))
                     .find(|e| e.id == id)
                 {
                     self.edit(e.clone(), w, cx);

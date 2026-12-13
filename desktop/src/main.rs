@@ -7,6 +7,7 @@ mod voice;
 
 use api::Api;
 use gpui::{App, AppContext, Bounds, WindowBounds, WindowOptions, px, size};
+use std::{env, os::unix::process::CommandExt, process::Command};
 
 fn main() -> anyhow::Result<()> {
     run(std::env::args().nth(1).as_deref())
@@ -45,6 +46,18 @@ fn run(mode: Option<&str>) -> anyhow::Result<()> {
                     });
                     cx.spawn(async move |cx| {
                         if let Err(error) = task.await {
+                            // Retry with GPUI's normal backend selection if the launcher
+                            // skipped the EGL probe and Vulkan couldn't present a window.
+                            if env::var_os("CARRY_VULKAN_FIRST").is_some()
+                                && let Ok(executable) = env::current_exe()
+                            {
+                                let retry = Command::new(executable)
+                                    .args(env::args_os().skip(1))
+                                    .env_remove("CARRY_VULKAN_FIRST")
+                                    .env_remove("__EGL_VENDOR_LIBRARY_FILENAMES")
+                                    .exec();
+                                eprintln!("Couldn't restart with EGL enabled: {retry}");
+                            }
                             eprintln!("Unable to open Carry: {error:#}");
                             cx.update(|cx| cx.quit());
                         }

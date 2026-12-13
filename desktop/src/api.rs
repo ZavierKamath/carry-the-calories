@@ -108,21 +108,34 @@ impl Api {
             .context("Couldn't read Carry's data.")
     }
 
-    // The phone API serves all days. Keep only one row at a time in the bar helper.
-    pub fn summary(&self) -> Result<Total> {
+    // Don't buffer the full JSON response alongside the decoded diary.
+    fn read_logs(&self, visit: impl FnMut(Entry)) -> Result<()> {
         let reader = self
             .fetch("/logs")?
             .into_with_config()
             .limit(32 * 1024 * 1024)
             .reader();
         let mut json = serde_json::Deserializer::from_reader(std::io::BufReader::new(reader));
-        let total = serde::Deserializer::deserialize_seq(&mut json, SumDay(today()))?;
+        serde::Deserializer::deserialize_seq(&mut json, ReadLogs(visit))?;
         json.end()?;
+        Ok(())
+    }
+
+    pub fn summary(&self) -> Result<Total> {
+        let day = today();
+        let mut total = Total::default();
+        self.read_logs(|entry| {
+            if entry.day() == day {
+                total.add(&entry);
+            }
+        })?;
         Ok(total)
     }
 
-    pub fn logs(&self) -> Result<Vec<Entry>> {
-        self.get("/logs")
+    pub fn logs(&self) -> Result<Diary> {
+        let mut diary = Diary::default();
+        self.read_logs(|entry| diary.push(entry))?;
+        Ok(diary)
     }
     pub fn recipes(&self) -> Result<Vec<Recipe>> {
         self.get("/recipes")
@@ -165,20 +178,17 @@ impl Api {
     }
 }
 
-struct SumDay(Day);
-impl<'de> serde::de::Visitor<'de> for SumDay {
-    type Value = Total;
+struct ReadLogs<F>(F);
+impl<'de, F: FnMut(Entry)> serde::de::Visitor<'de> for ReadLogs<F> {
+    type Value = ();
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str("diary entries")
     }
-    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut rows: A) -> Result<Total, A::Error> {
-        let mut total = Total::default();
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(mut self, mut rows: A) -> Result<(), A::Error> {
         while let Some(entry) = rows.next_element::<Entry>()? {
-            if entry.day() == self.0 {
-                total.add(&entry);
-            }
+            (self.0)(entry);
         }
-        Ok(total)
+        Ok(())
     }
 }
 

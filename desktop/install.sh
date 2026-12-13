@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 
 cargo build --release --locked -j "${CARGO_BUILD_JOBS:-4}"
 prefix="$HOME/.local"
-install -Dm755 target/release/carry "$prefix/bin/carry"
+install -Dm755 target/release/carry "$prefix/lib/carry/carry"
+install -Dm755 launch.sh "$prefix/bin/carry"
 install -Dm644 carry.desktop "$prefix/share/applications/carry.desktop"
 install -Dm644 ../iphone/Icon.png "$prefix/share/icons/hicolor/1024x1024/apps/carry.png"
 

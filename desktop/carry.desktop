@@ -2,7 +2,7 @@
 Type=Application
 Name=Carry the Calories
 Comment=Dictate meals and recipes and check today's totals
-Exec=carry
+Exec=carry --compact
 Icon=carry
 StartupWMClass=carry
 Terminal=false
@@ -11,8 +11,8 @@ Actions=Dictate;Recipe;
 
 [Desktop Action Dictate]
 Name=Dictate a meal
-Exec=carry --dictate
+Exec=carry --compact --dictate
 
 [Desktop Action Recipe]
 Name=Dictate a recipe
-Exec=carry --recipe
+Exec=carry --compact --recipe
