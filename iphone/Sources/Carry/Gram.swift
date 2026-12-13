@@ -60,29 +60,30 @@ struct Gram: View {
             }
             ctx.stroke(glasses, with: .color(.pencil), style: stroke)
           case .chef:
-            // Both ends of the brim sit inside the head outline in Gram.png.
+            // Cover the blue plus in Gram.png before drawing the wider crown.
+            ctx.fill(Path(CGRect(x: 364, y: 76, width: 56, height: 56)), with: .color(.paper))
             var hat = Path()
-            hat.move(to: CGPoint(x: 178, y: 143))
-            hat.addLine(to: CGPoint(x: 174, y: 98))
+            hat.move(to: CGPoint(x: 154, y: 149))
+            hat.addLine(to: CGPoint(x: 154, y: 104))
             hat.addCurve(
-              to: CGPoint(x: 222, y: 35), control1: CGPoint(x: 115, y: 61),
-              control2: CGPoint(x: 169, y: 0))
+              to: CGPoint(x: 207, y: 35), control1: CGPoint(x: 96, y: 83),
+              control2: CGPoint(x: 131, y: 1))
             hat.addCurve(
-              to: CGPoint(x: 320, y: 42), control1: CGPoint(x: 243, y: -2),
-              control2: CGPoint(x: 304, y: 3))
+              to: CGPoint(x: 325, y: 48), control1: CGPoint(x: 235, y: -3),
+              control2: CGPoint(x: 307, y: 7))
             hat.addCurve(
-              to: CGPoint(x: 344, y: 112), control1: CGPoint(x: 377, y: 22),
-              control2: CGPoint(x: 394, y: 94))
-            hat.addLine(to: CGPoint(x: 334, y: 154))
+              to: CGPoint(x: 389, y: 130), control1: CGPoint(x: 393, y: 17),
+              control2: CGPoint(x: 440, y: 108))
+            hat.addLine(to: CGPoint(x: 382, y: 172))
             hat.addCurve(
-              to: CGPoint(x: 178, y: 143), control1: CGPoint(x: 294, y: 132),
-              control2: CGPoint(x: 222, y: 123))
+              to: CGPoint(x: 154, y: 149), control1: CGPoint(x: 324, y: 143),
+              control2: CGPoint(x: 215, y: 128))
             hat.closeSubpath()
             ctx.fill(hat, with: .color(.paper))
-            hat.move(to: CGPoint(x: 176, y: 113))
+            hat.move(to: CGPoint(x: 154, y: 112))
             hat.addCurve(
-              to: CGPoint(x: 341, y: 125), control1: CGPoint(x: 223, y: 93),
-              control2: CGPoint(x: 296, y: 103))
+              to: CGPoint(x: 388, y: 135), control1: CGPoint(x: 215, y: 91),
+              control2: CGPoint(x: 328, y: 106))
             ctx.stroke(hat, with: dark, style: stroke)
           case .idle: break
           }
