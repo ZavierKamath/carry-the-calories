@@ -118,7 +118,7 @@ struct Preferences: View {
     NavigationStack {
       Form {
         Section {
-          Text("Settings").font(written(36)).padding(.bottom, 20)
+          Text("Settings").font(.pantry(36)).padding(.bottom, 20)
             .frame(maxWidth: .infinity, minHeight: 100, alignment: .bottomLeading)
             .background { PencilLine(role: .review) }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())

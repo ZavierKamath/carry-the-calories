@@ -5,7 +5,7 @@ struct Action: View {
   let perform: () -> Void
   var body: some View {
     Button(action: perform) {
-      Text(title).font(.headline).multilineTextAlignment(.center).foregroundStyle(.white).padding(
+      Text(title).font(.gramAction).multilineTextAlignment(.center).foregroundStyle(.white).padding(
         .horizontal, 16
       ).padding(.vertical, 10).frame(maxWidth: .infinity).frame(
         minHeight: 53
@@ -18,7 +18,7 @@ struct PanelTitle: View {
   var close: () -> Void
   var body: some View {
     HStack {
-      Text(name).font(written(30)).minimumScaleFactor(0.8).lineLimit(1)
+      Text(name).font(.pantry(32)).minimumScaleFactor(0.8).lineLimit(1)
       Spacer()
       Button(action: close) {
         NotebookIcon(mark: .close, size: 18).frame(width: 44, height: 44)
@@ -49,10 +49,10 @@ struct Editor: View {
   }
   func field(_ label: String, _ color: Color, _ amount: Binding<Double>) -> some View {
     VStack(alignment: .leading) {
-      Text(label).font(.footnote).foregroundStyle(color)
+      Text(label).font(.gramNote).foregroundStyle(color)
       TextField("0", value: amount, format: .number.precision(.fractionLength(0...1))).keyboardType(
         .decimalPad
-      ).font(.title3).padding(.vertical, 6)
+      ).font(.gramField).padding(.vertical, 6)
       Divider()
     }
   }
@@ -63,8 +63,8 @@ struct Editor: View {
         d.notice = nil
       }
       VStack(alignment: .leading) {
-        Text("Food and portion").font(.footnote).foregroundStyle(Color.muted)
-        TextField("e.g. Two eggs", text: $entry.name).font(.title3).focused($focus).padding(
+        Text("Food and portion").font(.gramNote).foregroundStyle(Color.muted)
+        TextField("e.g. Two eggs", text: $entry.name).font(.gramField).focused($focus).padding(
           .vertical, 6)
         Divider()
       }
@@ -72,13 +72,13 @@ struct Editor: View {
         field("Calories (kcal)", .pencil, $entry.calories)
         field("Protein (g)", .rust, $entry.protein)
       }
-      if let notice = d.notice { Text(notice).font(.footnote).foregroundStyle(Color.rust) }
+      if let notice = d.notice { Text(notice).font(.gramNote).foregroundStyle(Color.rust) }
       Action(title: d.saving ? "Saving…" : existing ? "Save changes" : "Add to note") {
         Task { await d.applyEdit(entry, delete: false) }
       }.disabled(!valid).opacity(valid ? 1 : 0.55)
       if existing {
         Button("Delete entry", role: .destructive) { confirm = true }.foregroundStyle(Color.rust)
-          .frame(maxWidth: .infinity).font(.subheadline).confirmationDialog(
+          .frame(maxWidth: .infinity).font(.gramLabel).confirmationDialog(
             "Remove entry?", isPresented: $confirm
           ) {
             Button("Delete entry", role: .destructive) {
@@ -123,7 +123,7 @@ struct VoicePanel: View {
       } else if d.stage == .preparing {
         ProgressView().padding()
         Text("English dictation runs on your iPhone. The first use may need a download.").font(
-          .subheadline
+          .gramLabel
         ).foregroundStyle(Color.muted)
       } else if d.stage != .review {
         Text(
@@ -131,7 +131,7 @@ struct VoicePanel: View {
             ? (d.recipeMode
               ? "Name your dish and its ingredients, or tell me what changed…"
               : "Tell me what you ate or made…") : d.text
-        ).font(written(21)).italic()
+        ).font(.gram(22))
           .lineLimit(4).truncationMode(.head).frame(
             maxWidth: .infinity, minHeight: 64, alignment: .leading)
         PencilLine(transcript: d.text, checking: d.stage == .checking, role: .listening)
@@ -156,7 +156,7 @@ struct VoicePanel: View {
             ? "Tap to review ingredients. Nothing will be logged as eaten."
             : "Only the portions below go in your diary."
         )
-        .font(.footnote).foregroundStyle(Color.muted)
+        .font(.gramNote).foregroundStyle(Color.muted)
       }
       if !d.draft.isEmpty {
         let review = d.stage == .review
@@ -194,19 +194,19 @@ struct VoicePanel: View {
           }
         }
       }
-      if let notice = d.notice { Text(notice).font(.footnote).foregroundStyle(Color.rust) }
+      if let notice = d.notice { Text(notice).font(.gramNote).foregroundStyle(Color.rust) }
       switch d.stage {
       case .listening: Action(title: "Finish & review") { Task { await d.finish() } }
       case .failed: Action(title: "Check again") { Task { await d.finish() } }
       case .review:
         if !d.draft.isEmpty || d.batch != nil {
           if invalid {
-            Text("Enter a positive number or zero.").font(.footnote).foregroundStyle(Color.rust)
+            Text("Enter a positive number or zero.").font(.gramNote).foregroundStyle(Color.rust)
           } else if let correction {
-            Text(correction).font(written(16)).italic().lineLimit(2).foregroundStyle(Color.pencil)
+            Text(correction).font(.gramLabel).lineLimit(2).foregroundStyle(Color.pencil)
           } else if d.batch == nil {
             Text("\(number(sum(d.draft, true)))g protein · Tap a name or number to edit").font(
-              .footnote
+              .gramNote
             )
             .foregroundStyle(Color.muted)
           }
@@ -219,7 +219,7 @@ struct VoicePanel: View {
           correction = nil
           invalid = false
           d.stage = .failed
-        }.font(.subheadline).foregroundStyle(
+        }.font(.gramLabel).foregroundStyle(
           Color.pencil
         ).frame(minHeight: 36)
       default: EmptyView()
@@ -228,7 +228,7 @@ struct VoicePanel: View {
         Text(
           Diagnostics.audio && !d.api.demo
             ? "Audio & text saved for diagnostics" : "Only text leaves your phone"
-        ).font(.footnote).foregroundStyle(Color.muted)
+        ).font(.gramNote).foregroundStyle(Color.muted)
       }
     }.panel().disabled(d.saving)
       .toolbar {

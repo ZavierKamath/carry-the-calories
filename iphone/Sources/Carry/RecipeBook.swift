@@ -4,16 +4,17 @@ struct RecipeSummary: View {
   let recipe: Recipe
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
-      Text(recipe.name).font(written(21)).foregroundStyle(Color.ink)
+      Text(recipe.name).font(.pantry(22)).foregroundStyle(Color.ink)
       if !recipe.variant.isEmpty {
-        Text(recipe.variant).font(.subheadline).foregroundStyle(Color.muted)
+        Text(recipe.variant).font(.gramLabel).foregroundStyle(Color.muted)
       }
       HStack(spacing: 10) {
         Text((recipe.weight_g == nil ? "≈ " : "") + number(recipe.weight) + " g").foregroundStyle(
           Color.muted)
         Text(number(recipe.calories.rounded()) + " kcal").foregroundStyle(Color.pencil)
         Text(number(recipe.protein) + "g protein").foregroundStyle(Color.rust)
-      }.font(.footnote).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+      }.font(.gram(14, relativeTo: .footnote)).monospacedDigit().lineLimit(1).minimumScaleFactor(
+        0.8)
     }
   }
 }
@@ -31,11 +32,11 @@ private struct IngredientRow: View {
         Text("Per 100 g").foregroundStyle(Color.muted)
         Text(number(item.kcalPer100) + " kcal").foregroundStyle(Color.pencil)
         Text(number(item.proteinPer100) + "g protein").foregroundStyle(Color.rust)
-      }.font(.caption).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+      }.font(.gramCaption).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
       if let link = item.link {
-        Text(link.host() ?? "Web label").foregroundStyle(Color.muted).font(.caption2)
+        Text(link.host() ?? "Web label").foregroundStyle(Color.muted).font(.gramCaption)
       } else if item.estimated {
-        Text("Estimated").font(.caption2).foregroundStyle(Color.muted)
+        Text("Estimated").font(.gramCaption).foregroundStyle(Color.muted)
       }
     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
   }
@@ -77,19 +78,19 @@ struct RecipeBook: View {
           } label: {
             NotebookLabel(title: "New by hand", mark: .pencil)
           }
-        }.font(.subheadline.weight(.medium)).foregroundStyle(Color.pencil).frame(height: 42)
+        }.font(.gramLabel).foregroundStyle(Color.pencil).frame(height: 42)
         if !recipes.isEmpty {
           TextField("Find a recipe or variation", text: $filter).padding(12)
             .background(Color.ink.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
         }
-        if let error = d.notice { Text(error).foregroundStyle(Color.rust).font(.footnote) }
+        if let error = d.notice { Text(error).foregroundStyle(Color.rust).font(.gramNote) }
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 0) {
             if loading {
               ProgressView()
             } else if recipes.isEmpty {
               Text("Tell me what you made. Next time, just tell me what changed.")
-                .font(written(20)).italic().foregroundStyle(Color.muted).padding(.vertical, 20)
+                .font(.gram(20)).foregroundStyle(Color.muted).padding(.vertical, 20)
             }
             ForEach(
               recipes.filter {
@@ -107,8 +108,10 @@ struct RecipeBook: View {
                 HStack {
                   VStack(alignment: .leading, spacing: 7) {
                     if let date = recipe.date {
-                      Text(date.formatted(.dateTime.month().day().hour().minute())).font(.caption)
-                        .foregroundStyle(Color.muted)
+                      Text(date.formatted(.dateTime.month().day().hour().minute())).font(
+                        .gramCaption
+                      )
+                      .foregroundStyle(Color.muted)
                     }
                     RecipeSummary(recipe: recipe)
                   }
@@ -169,7 +172,7 @@ private struct BatchPage: View {
       VStack(alignment: .leading, spacing: 18) {
         RecipeSummary(recipe: recipe)
         if recipe.weight_g == nil {
-          Text("Batch weight estimated from ingredients.").font(.footnote).foregroundStyle(
+          Text("Batch weight estimated from ingredients.").font(.gramNote).foregroundStyle(
             Color.muted)
         }
         Button {
@@ -184,8 +187,8 @@ private struct BatchPage: View {
           Text("Fraction of batch").tag(true)
         }.pickerStyle(.segmented).onChange(of: byFraction) { amount = "" }
         TextField(byFraction ? "e.g. 1/4" : "Grams eaten", text: $amount)
-          .keyboardType(byFraction ? .numbersAndPunctuation : .decimalPad).font(.title3).frame(
-            height: 38)
+          .keyboardType(byFraction ? .numbersAndPunctuation : .decimalPad)
+          .font(.gramField).frame(height: 38)
         if let p = portion {
           Columns(
             first: number(p.weight) + " g", kcal: number(p.calories.rounded()),
@@ -195,13 +198,13 @@ private struct BatchPage: View {
           }
           .buttonStyle(.plain).disabled(d.saving)
         }
-        if let notice = d.notice { Text(notice).font(.footnote).foregroundStyle(Color.rust) }
-        Text("Ingredients").font(written(24))
+        if let notice = d.notice { Text(notice).font(.gramNote).foregroundStyle(Color.rust) }
+        Text("Ingredients").font(.pantry(24))
         ForEach(recipe.ingredients.indices, id: \.self) { i in
           let item = recipe.ingredients[i]
           IngredientRow(item: item)
           if let link = item.link {
-            Link("View source", destination: link).font(.caption).foregroundStyle(Color.pencil)
+            Link("View source", destination: link).font(.gramCaption).foregroundStyle(Color.pencil)
           }
           Divider()
         }
@@ -280,7 +283,7 @@ struct RecipeEditor: View {
                   checking ? "Looking up labels…" : "Check estimates online", systemImage: "globe")
               }.disabled(!recipe.valid)
             }
-            if let checkNote { Text(checkNote).font(.footnote).foregroundStyle(Color.muted) }
+            if let checkNote { Text(checkNote).font(.gramNote).foregroundStyle(Color.muted) }
           }
         }
         Section {
@@ -315,7 +318,7 @@ struct RecipeEditor: View {
         if checking {
           HStack {
             ProgressView()
-            Text("Checking labels…").font(.subheadline)
+            Text("Checking labels…").font(.gramLabel)
           }
           .padding(12).background(.regularMaterial, in: Capsule()).padding(.top, 8)
         }

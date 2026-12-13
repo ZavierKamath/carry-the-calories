@@ -9,7 +9,6 @@ extension Color {
   static let rule = Color(red: 0.83, green: 0.86, blue: 0.88)
   static let muted = Color(red: 0.43, green: 0.42, blue: 0.39)
 }
-func written(_ size: CGFloat) -> Font { .custom("Georgia", size: size) }
 func number(_ value: Double) -> String {
   value.formatted(.number.precision(.fractionLength(0...1)))
 }
@@ -21,7 +20,7 @@ func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
   @State private var diary = Diary()
   init() { CarryShortcuts.updateAppShortcutParameters() }
   var body: some Scene {
-    WindowGroup { Notebook().environment(diary).preferredColorScheme(.light) }
+    WindowGroup { Notebook().environment(diary).font(.gramBody).preferredColorScheme(.light) }
   }
 }
 struct Columns: View {
@@ -68,7 +67,7 @@ struct Notebook: View {
             d.notice = nil
             Task { await d.refresh() }
           } label: {
-            Label(notice, systemImage: "arrow.clockwise").font(.footnote).foregroundStyle(
+            Label(notice, systemImage: "arrow.clockwise").font(.gramNote).foregroundStyle(
               Color.rust)
           }.padding(.vertical, 6)
         }
@@ -78,7 +77,7 @@ struct Notebook: View {
       )
       .accessibilityHidden(welcoming)
       if let confirmation = d.confirmation {
-        Label(confirmation, systemImage: "checkmark.circle.fill").font(.subheadline.weight(.medium))
+        Label(confirmation, systemImage: "checkmark.circle.fill").font(.gramLabel)
           .foregroundStyle(Color.paper).padding(.horizontal, 18).padding(.vertical, 12)
           .background(Color.ink, in: Capsule()).padding(.bottom, 108).transition(
             .scale.combined(with: .opacity))
@@ -175,11 +174,11 @@ struct Notebook: View {
             HStack(spacing: 5) {
               Text("Last \(d.period) days")
               Image(systemName: "chevron.down").font(.caption2)
-            }.font(.subheadline).foregroundStyle(Color.muted).frame(minHeight: 44)
+            }.font(.gramLabel).foregroundStyle(Color.muted).frame(minHeight: 44)
           }.accessibilityLabel("History period, \(d.period) days")
         } else {
           Text(d.day.formatted(.dateTime.weekday(.abbreviated).month(.wide).day()))
-            .font(.subheadline).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.75)
+            .font(.gramLabel).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.75)
         }
         Spacer(minLength: 100)
         Button {
@@ -192,7 +191,7 @@ struct Notebook: View {
       Text(
         d.past ? "Past" : d.today ? "Today" : d.day.formatted(.dateTime.month(.abbreviated).day())
       )
-      .font(written(d.today || d.past ? 50 : 39)).tracking(-2).lineLimit(1)
+      .font(.pantry(d.today || d.past ? 50 : 39)).lineLimit(1)
       .minimumScaleFactor(0.66).padding(.trailing, 134)
     }.padding(.bottom, 20)
       .background {
@@ -231,8 +230,8 @@ struct Notebook: View {
               }
               if items.isEmpty {
                 Text(d.loading ? "Opening your note…" : "Tap Dictate and say what you ate.").font(
-                  written(17)
-                ).italic().foregroundStyle(Color.muted).frame(height: 104)
+                  .gramBody
+                ).foregroundStyle(Color.muted).frame(height: 104)
               }
             }.frame(minHeight: viewport.size.height, alignment: .top)
           }.refreshable { await d.refresh() }.scrollIndicators(.hidden)
@@ -248,13 +247,13 @@ struct Notebook: View {
       }
       Color.ink.opacity(0.65).frame(height: 1)
       HStack(spacing: 6) {
-        Text("Total").font(written(27))
+        Text("Total").font(.pantry(27))
         Spacer()
         Text(number(sum(items))).foregroundStyle(Color.pencil).frame(
           minWidth: 66, alignment: .trailing)
         Text(number(sum(items, true)) + "g").foregroundStyle(Color.rust).frame(
           minWidth: 72, alignment: .trailing)
-      }.font(.system(size: 19, weight: .semibold)).monospacedDigit().lineLimit(1)
+      }.font(.gramTotal).monospacedDigit().lineLimit(1)
         .minimumScaleFactor(0.7).frame(height: 54)
       if !d.undoable.isEmpty && d.undoable.allSatisfy({ items.contains($0) }) {
         HStack {
@@ -265,7 +264,7 @@ struct Notebook: View {
           Button("Undo") { Task { await d.undoAdditions() } }
             .foregroundStyle(Color.pencil).frame(width: 64, height: 44).contentShape(Rectangle())
             .accessibilityHint("Removes only the added food entries, not saved recipes.")
-        }.font(.subheadline.weight(.medium))
+        }.font(.gramLabel)
       } else {
         HStack {
           Button {
@@ -283,7 +282,7 @@ struct Notebook: View {
             NotebookLabel(title: "Recipes", mark: .recipes).foregroundStyle(Color.pencil).frame(
               height: 44)
           }
-        }.font(.subheadline)
+        }.font(.gramLabel)
       }
     }
   }
@@ -293,7 +292,7 @@ struct Notebook: View {
     Button(action: action) {
       VStack(spacing: 5) {
         NotebookIcon(mark: icon, size: 25)
-        Text(title).font(.caption.weight(.medium))
+        Text(title).font(.gramTab)
       }.foregroundStyle(active ? Color.pencil : Color.muted).frame(width: 60, height: 65)
         .contentShape(Rectangle())
     }
@@ -304,7 +303,7 @@ struct Notebook: View {
       Button {
         Task { await d.begin() }
       } label: {
-        NotebookLabel(title: "Dictate", mark: .mic).font(.headline).lineLimit(1)
+        NotebookLabel(title: "Dictate", mark: .mic).font(.gramAction).lineLimit(1)
           .minimumScaleFactor(0.78).foregroundStyle(.white)
           .frame(maxWidth: .infinity).frame(height: 56)
           .background(Color.pencil, in: Capsule())
@@ -323,12 +322,12 @@ struct Notebook: View {
         }
         .sheet(isPresented: $showShortcuts) {
           VStack(spacing: 18) {
-            Text("Log with Siri").font(written(30))
+            Text("Log with Siri").font(.pantry(30))
             SiriTipView(intent: DictateMeal())
             Text(
               "Say “Log food in Carry the Calories” or “Save a recipe in Carry the Calories.” Tell Siri what you ate, what you made, or what changed. Siri saves directly."
             )
-            .font(.subheadline).multilineTextAlignment(.center)
+            .font(.gramLabel).multilineTextAlignment(.center)
             ShortcutsLink { CarryShortcuts.updateAppShortcutParameters() }
           }.padding(24).presentationDetents([.medium]).presentationBackground(Color.paper)
         }
@@ -343,10 +342,10 @@ struct FoodName: View {
     VStack(alignment: .leading, spacing: 1) {
       Text(parts.first ?? row.name)
       if parts.count > 1 {
-        Text(parts.dropFirst().joined(separator: " · ")).font(.system(size: 13)).foregroundStyle(
+        Text(parts.dropFirst().joined(separator: " · ")).font(.gramCaption).foregroundStyle(
           Color.muted)
       } else if let grams = row.grams, grams > 0 {
-        Text(number(grams) + " g").font(.system(size: 13)).foregroundStyle(Color.muted)
+        Text(number(grams) + " g").font(.gramCaption).foregroundStyle(Color.muted)
       }
     }.frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -366,7 +365,7 @@ struct FoodRow: View {
         width: 72, alignment: .trailing
       )
       .modifier(NumberPop(delay: reveal, beat: 0.45))
-    }.font(.system(size: 16)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.76)
-      .frame(height: 46).contentShape(Rectangle())
+    }.font(.gramBody).monospacedDigit().lineLimit(1).minimumScaleFactor(0.76)
+      .frame(minHeight: 46).contentShape(Rectangle())
   }
 }

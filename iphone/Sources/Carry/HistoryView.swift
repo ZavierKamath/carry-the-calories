@@ -18,8 +18,8 @@ struct History: View {
     VStack(spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(history.average.map { number(value($0).rounded()) } ?? "—")
-          .font(written(36)).foregroundStyle(color)
-        Text(d.protein ? "g protein / day" : "kcal / day").font(.subheadline).foregroundStyle(
+          .font(.pantry(36)).foregroundStyle(color)
+        Text(d.protein ? "g protein / day" : "kcal / day").font(.gramLabel).foregroundStyle(
           Color.muted)
         Spacer()
       }.padding(.vertical, 6).accessibilityElement(children: .combine)
@@ -27,11 +27,12 @@ struct History: View {
         chart(history, dates: dates)
         if history.days.contains(where: { $0?.estimated == true }) {
           Text("Hollow dots are estimates. The list shows actual logs.")
-            .font(.caption2).foregroundStyle(Color.muted).multilineTextAlignment(.center).padding(
+            .font(.gramCaption).foregroundStyle(Color.muted).multilineTextAlignment(.center)
+            .padding(
               .top, 4)
         }
       } else {
-        Text("No complete days in this period.").foregroundStyle(Color.muted).font(.subheadline)
+        Text("No complete days in this period.").foregroundStyle(Color.muted).font(.gramLabel)
           .padding(.vertical, 12)
       }
       HStack {
@@ -65,7 +66,7 @@ struct History: View {
                 Spacer()
                 Text(total.map { number(value($0)) + (d.protein ? "g" : "") } ?? "—")
                   .foregroundStyle(color).monospacedDigit()
-              }.font(.system(size: 16)).frame(height: 45).contentShape(Rectangle())
+              }.font(.gramBody).frame(minHeight: 45).contentShape(Rectangle())
             }
             Divider()
           }

@@ -22,7 +22,7 @@ struct Welcome: View {
         if page < 3 {
           Button("Skip", action: finish).frame(height: 44).foregroundStyle(Color.muted)
         }
-      }.font(.subheadline.weight(.medium)).frame(height: 48)
+      }.font(.gramLabel).frame(height: 48)
       GeometryReader { geo in
         ScrollView(.vertical) {
           VStack(spacing: geo.size.height < 530 ? 12 : 20) {
@@ -32,18 +32,18 @@ struct Welcome: View {
             case 2: BatchExample()
             default:
               Gram(smiling: true).frame(height: geo.size.height < 530 ? 76 : 100)
-              Text("One last thing.").font(written(36))
+              Text("One last thing.").font(.pantry(36))
               Text(
                 "A day runs from 4 a.m. to 4 a.m. That midnight snack still goes on yesterday’s page."
               )
-              .font(written(19)).multilineTextAlignment(.center)
+              .font(.gram(19)).multilineTextAlignment(.center)
               Divider()
               VStack(alignment: .leading, spacing: 14) {
                 LogControls().padding(.horizontal, 8)
                 Text(
                   "Private Supabase logs keep transcripts, AI results and edits for debugging. Audio saves up to 3 minutes per finished dictation. Logs rotate at 14 days or 64 MiB. Change this anytime in Settings."
                 )
-                .font(.footnote).foregroundStyle(Color.muted).fixedSize(
+                .font(.gramNote).foregroundStyle(Color.muted).fixedSize(
                   horizontal: false, vertical: true)
               }
             }
@@ -90,8 +90,8 @@ private struct Cover: View {
   @State private var stroke: CGFloat = 0
   var body: some View {
     VStack(spacing: 0) {
-      Text("Carry the").font(written(53)).tracking(-2)
-      Text("Calories").font(written(70)).italic().tracking(-3).foregroundStyle(Color.pencil).offset(
+      Text("Carry the").font(.pantry(53))
+      Text("Calories").font(.pantry(70)).foregroundStyle(Color.pencil).offset(
         y: -6)
     }.lineLimit(1).minimumScaleFactor(0.73).padding(.horizontal, 10).rotationEffect(.degrees(-4))
       .padding(.top, 12)
@@ -113,7 +113,7 @@ private struct Cover: View {
         .offset(x: 7 + travel * x, y: 25).opacity(entered || still ? 1 : 0)
       }
     }.frame(height: 192)
-    Text("A food diary you can talk to.").font(written(20)).italic().multilineTextAlignment(.center)
+    Text("A food diary you can talk to.").font(.gram(20)).multilineTextAlignment(.center)
       .opacity(entered || still ? 1 : 0)
       .onAppear {
         withAnimation(.spring(duration: 0.72, bounce: 0.28)) { entered = true }
@@ -128,13 +128,13 @@ private struct VoiceExample: View {
   var body: some View {
     HStack(spacing: 10) {
       Gram(role: .listening).frame(width: 84, height: 78)
-      Text("Hi, I’m Gram.").font(written(30)).lineLimit(1).minimumScaleFactor(0.70)
+      Text("Hi, I’m Gram.").font(.pantry(30)).lineLimit(1).minimumScaleFactor(0.70)
     }
     Text("Tap Dictate and tell me what you ate. You can correct yourself as you go.")
-      .font(.body).foregroundStyle(Color.muted).multilineTextAlignment(.center)
+      .font(.gramBody).foregroundStyle(Color.muted).multilineTextAlignment(.center)
     VStack(alignment: .leading, spacing: 7) {
-      Text("“Two eggs and toast…").font(written(22)).italic()
-      Text("actually, three eggs.”").font(written(22)).italic().foregroundStyle(Color.pencil)
+      Text("“Two eggs and toast…").font(.gram(22))
+      Text("actually, three eggs.”").font(.gram(22)).foregroundStyle(Color.pencil)
         .opacity(corrected ? 1 : 0)
       VStack(spacing: 0) {
         Labels()
@@ -148,7 +148,7 @@ private struct VoiceExample: View {
         Divider()
       }
     }
-    Text("Check the numbers before you save.").font(.footnote).foregroundStyle(Color.muted)
+    Text("Check the numbers before you save.").font(.gramNote).foregroundStyle(Color.muted)
       .task {
         if !still { do { try await Task.sleep(for: .seconds(1.6)) } catch { return } }
         withAnimation(still ? nil : .easeOut(duration: 0.25)) { corrected = true }
@@ -161,7 +161,7 @@ private struct BatchExample: View {
   @Environment(\.accessibilityReduceMotion) private var still
   var body: some View {
     HStack(spacing: 6) {
-      Text("Same recipe,\nnew batch.").font(written(32)).minimumScaleFactor(0.75).lineLimit(2)
+      Text("Same recipe,\nnew batch.").font(.pantry(32)).minimumScaleFactor(0.75).lineLimit(2)
       Gram(role: .chef).frame(width: 86, height: 82)
     }.padding(.top, 10)
     Text(
@@ -173,8 +173,8 @@ private struct BatchExample: View {
       VStack(alignment: .leading, spacing: 11) {
         NotebookLabel(title: "THIS WEEK", mark: .recipes).font(.caption.bold()).tracking(1)
           .foregroundStyle(Color.pencil)
-        Text("Buffalo chicken").font(written(25))
-        Text("~~Light~~ *Full-fat* cream cheese").font(written(17)).fixedSize(
+        Text("Buffalo chicken").font(.pantry(25))
+        Text("~~Light~~ *Full-fat* cream cheese").font(.gramBody).fixedSize(
           horizontal: false, vertical: true)
       }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(
         Color.paper, in: RoundedRectangle(cornerRadius: 12)
@@ -182,9 +182,9 @@ private struct BatchExample: View {
       .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.rule))
       .rotationEffect(.degrees(show || still ? 3 : -5))
     }.fixedSize(horizontal: false, vertical: true).padding(.horizontal, 14).padding(.vertical, 10)
-    Text("“I had 275 of that new buffalo chicken.”").font(written(21)).italic()
+    Text("“I had 275 of that new buffalo chicken.”").font(.gram(21))
       .multilineTextAlignment(.center)
-    Text("That’s 275 grams from the latest batch.").font(.subheadline).multilineTextAlignment(
+    Text("That’s 275 grams from the latest batch.").font(.gramLabel).multilineTextAlignment(
       .center
     ).foregroundStyle(Color.muted)
       .onAppear { withAnimation(.spring(duration: 0.75, bounce: 0.33).delay(0.25)) { show = true } }

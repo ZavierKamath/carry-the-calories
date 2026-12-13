@@ -36,10 +36,12 @@ xtool dev build --configuration release </dev/null
 # const values first, using the installed identifier (including xtool's team prefix).
 app=xtool/Carry.app
 python - <<'PY'
-import os, plistlib
+import os, plistlib, shutil
 from pathlib import Path
 path = Path('xtool/Carry.app/Info.plist')
 info = plistlib.loads(path.read_bytes())
+for font in info['UIAppFonts']:
+    shutil.copyfile(Path('Fonts') / font, path.parent / font)
 info['NSAppTransportSecurity']['NSExceptionDomains'] = {
     os.environ['CTC_HOST']: {'NSExceptionAllowsInsecureHTTPLoads': True}
 }
