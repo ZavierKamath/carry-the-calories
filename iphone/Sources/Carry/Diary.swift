@@ -116,6 +116,7 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
   var protein = false
   var edit: Entry?
   var stage = Stage.idle
+  var dictationRequested = false
   var text = ""
   var draft: [Entry] = []
   var batch: Recipe?

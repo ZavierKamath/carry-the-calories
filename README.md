@@ -118,6 +118,18 @@ Run it with `cargo test --test recipes -- --ignored` from `backend` with `CTC_BI
 It uses the isolated `/demo` tables and makes live OpenRouter calls.
 The Swift checks in `iphone/Tests` run on Linux using the commands at the top of each file.
 
+## Start dictation with a button
+
+**Dictate food** opens Carry on today's page and starts the microphone. Finish and review the meal before saving. Open Carry once to finish the introduction and grant microphone access. If you're already editing or reviewing a meal, the shortcut leaves it alone.
+
+For the lower-right Camera Control, iOS only offers camera apps. If you don't otherwise use Magnifier, you can use it as the trigger:
+
+1. In Settings → Camera → Camera Control, select Magnifier and Single Click.
+2. In Shortcuts → Automation → + → App, choose Magnifier, Is Opened, and Run Immediately.
+3. Tap Next, choose Carry the Calories → Dictate food as the action, and save. Test with the phone unlocked.
+
+Magnifier appears briefly. Opening it any other way also triggers dictation. Disable the automation to use Magnifier normally again. For a direct shortcut instead, choose Settings → Action Button → Shortcut → Dictate food, then hold the upper-left button.
+
 ## Siri
 
 Try “Hey Siri, in Carry the Calories log two eggs and a banana.”

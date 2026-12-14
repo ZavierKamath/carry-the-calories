@@ -67,6 +67,22 @@ struct DictateMeal: AppIntent {
   }
 }
 
+struct StartFoodDictation: AppIntent {
+  static let title: LocalizedStringResource = "Dictate food"
+  static let description = IntentDescription(
+    "Open Carry and start listening for a meal to review before saving.")
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+  static let supportedModes: IntentModes = .foreground(.immediate)
+  // The Linux metadata generator reads this flag to encode foreground mode.
+  static let openAppWhenRun = true
+  @Dependency private var diary: Diary
+
+  @MainActor func perform() async throws -> some IntentResult {
+    diary.dictationRequested = true
+    return .result()
+  }
+}
+
 struct MakeRecipe: AppIntent {
   static let title: LocalizedStringResource = "Save a recipe"
   static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
@@ -88,6 +104,10 @@ struct CarryShortcuts: AppShortcutsProvider {
         "Log calories in \(.applicationName)", "In \(.applicationName) log food",
         "Log with \(.applicationName)", "Feed Gram in \(.applicationName)",
       ], shortTitle: "Log food", systemImageName: "mic.fill")
+    AppShortcut(
+      intent: StartFoodDictation(),
+      phrases: ["Dictate food in \(.applicationName)"],
+      shortTitle: "Dictate food", systemImageName: "waveform")
     AppShortcut(
       intent: MakeRecipe(),
       phrases: [

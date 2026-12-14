@@ -17,8 +17,13 @@ func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
 }
 
 @main struct CarryApp: App {
-  @State private var diary = Diary()
-  init() { CarryShortcuts.updateAppShortcutParameters() }
+  @State private var diary: Diary
+  init() {
+    let diary = Diary()
+    _diary = State(initialValue: diary)
+    AppDependencyManager.shared.add(dependency: diary)
+    CarryShortcuts.updateAppShortcutParameters()
+  }
   var body: some Scene {
     WindowGroup { Notebook().environment(diary).font(.gramBody).preferredColorScheme(.light) }
   }
@@ -147,8 +152,23 @@ struct Notebook: View {
       ) { _ in
         d.rollDay()
       }
-      .onChange(of: phase, initial: true) { _, new in
-        if new == .background && [.preparing, .listening].contains(d.stage) { d.dismiss() }
+      // The intent can arrive before the notebook first appears or becomes active.
+      .onChange(of: phase == .active && d.dictationRequested, initial: true) { _, requested in
+        guard requested else { return }
+        d.dictationRequested = false
+        guard !welcoming, !d.api.demo, !d.showingBook, d.edit == nil, !d.saving, d.stage == .idle
+        else { return }
+        showSettings = false
+        showShortcuts = false
+        d.rollDay()
+        d.select(d.date(0))
+        Task { await d.begin() }
+      }
+      .onChange(of: phase, initial: true) { old, new in
+        if old != new && new == .background {
+          d.dictationRequested = false
+          if [.preparing, .listening].contains(d.stage) { d.dismiss() }
+        }
         if new == .active && !d.api.demo && d.stage == .idle {
           Task { await d.refresh() }
         }
@@ -328,8 +348,10 @@ struct Notebook: View {
               "Say “Log food in Carry the Calories” or “Save a recipe in Carry the Calories.” Tell Siri what you ate, what you made, or what changed. Siri saves directly."
             )
             .font(.gramLabel).multilineTextAlignment(.center)
+            Text("Use “Dictate food” to open Carry and review your meal before saving.")
+              .font(.gramLabel).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             ShortcutsLink { CarryShortcuts.updateAppShortcutParameters() }
-          }.padding(24).presentationDetents([.medium]).presentationBackground(Color.paper)
+          }.padding(24).presentationDetents([.medium, .large]).presentationBackground(Color.paper)
         }
       tab("Past", .past, d.selectingPast) { d.past = true }
     }.frame(height: 80)
