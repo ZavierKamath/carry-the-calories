@@ -1,5 +1,22 @@
 import Foundation
 
+struct Problem: LocalizedError {
+  let message: String
+  init(_ message: String) { self.message = message }
+  var errorDescription: String? { message }
+}
+
+func number(_ value: Double) -> String {
+  value.formatted(.number.precision(.fractionLength(0...1)))
+}
+
+struct Estimate: Codable {
+  var name: String
+  var calories: Double?
+  var protein: Double?
+  var grams: Double?
+}
+
 extension Portion {
   func entry(at date: Date, id: UUID = UUID()) -> Entry {
     let label =
@@ -16,9 +33,13 @@ struct Meal: Decodable {
   let portions: [Portion]
   let foods: [Estimate]
 
-  func entries(at time: Date) throws -> [Entry] {
-    var entries = portions.enumerated().map { i, portion in
-      portion.entry(at: time.addingTimeInterval(Double(i) * 0.01))
+  func draft(at time: Date) throws -> (entries: [Entry], portions: [UUID: Portion]) {
+    var entries = [Entry]()
+    var linked: [UUID: Portion] = [:]
+    for portion in portions {
+      let row = portion.entry(at: time.addingTimeInterval(Double(entries.count) * 0.01))
+      entries.append(row)
+      linked[row.id] = portion
     }
     for item in foods {
       guard let calories = item.calories, let protein = item.protein else {
@@ -30,32 +51,31 @@ struct Meal: Decodable {
           name: item.name, calories: calories, protein: protein, grams: item.grams))
     }
     guard batch != nil || !entries.isEmpty else { throw Problem("No food or recipe found.") }
-    return entries
+    return (entries, linked)
   }
 }
 
-extension API {
-  private var prefix: String { demo ? "/demo" : "" }
-  func editRecipe(before: Recipe, after: Recipe) async throws {
-    let body = try JSONEncoder().encode(["before": before, "after": after])
-    _ = try await request(prefix + "/recipes", method: "PUT", body: body)
+struct Commit: Encodable {
+  struct Link: Encodable {
+    let id: UUID
+    let batch_id: UUID
   }
-  func checkRecipe(_ recipe: Recipe) async throws -> [Ingredient] {
-    let body = try JSONEncoder().encode(recipe)
-    let data = try await request(prefix + "/check-recipe", method: "POST", body: body)
-    return try JSONDecoder().decode(Recipe.self, from: data).ingredients
-  }
-  func recipes() async throws -> [Recipe] {
-    try JSONDecoder().decode([Recipe].self, from: await request(prefix + "/recipes"))
-  }
-  func interpret(_ text: String, recipe: Bool = false) async throws -> Meal {
-    struct Transcript: Encodable {
-      let text: String
-      let recipe: Bool
+  let rows: [Entry]
+  let batch: Recipe?
+  let links: [Link]?
+
+  init(rows: [Entry], batch: Recipe?, portions: [UUID: Portion]) {
+    self.batch = batch
+    let matches = rows.compactMap { row -> Link? in
+      guard let portion = portions[row.id], portion.entry(at: row.datetime, id: row.id) == row
+      else { return nil }
+      return Link(id: row.id, batch_id: portion.batch.id)
     }
-    let body = try JSONEncoder().encode(Transcript(text: text, recipe: recipe))
-    return try JSONDecoder().decode(
-      Meal.self,
-      from: await request(prefix + "/interpret", method: "POST", body: body))
+    links = matches.isEmpty ? nil : matches
+    self.rows = rows.map { entry in
+      var row = entry
+      if row.diary_day == nil { row.diary_day = Calendar.current.diaryStamp(for: row.datetime) }
+      return row
+    }
   }
 }

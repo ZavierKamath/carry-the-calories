@@ -12,7 +12,7 @@ pub struct NewLog {
     pub grams: Option<f64>
 }
 
-#[derive(Debug, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, FromRow)]
 pub struct Log {
     pub id: Uuid,
     pub diary_day: Option<chrono::NaiveDate>,

@@ -121,7 +121,7 @@ extension Diary {
       await meal.value
       guard stage == .review else { throw Problem(notice ?? "No review") }
       await wait(2.5)
-      await commit(draft)
+      await commitDraft()
       guard stage == .idle else { throw Problem(notice ?? "Save failed") }
       await refresh()
       await wait(2.3)

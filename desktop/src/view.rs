@@ -297,7 +297,7 @@ impl Notebook {
         let prompt = if self.recipe {
             "Tell me the recipe name, ingredients and amounts. Include the cooked weight if you know it."
         } else {
-            "Say what you ate and how much. For a saved recipe, include grams or a fraction of the batch."
+            "Say what you ate, ask about your diary or describe a change. For a recipe portion, include grams or a fraction."
         };
         let mut list = scroll("transcript").child(written(22.).py_5().flex_none().child(prompt));
         if listening {
@@ -306,7 +306,7 @@ impl Notebook {
         } else if self.busy.is_none() {
             list = list.child(self.fields[0].clone());
         } else {
-            list = list.child(small().child(self.transcript.clone()));
+            list = list.child(small().child(self.value(0, cx)));
         }
         col().flex_1().min_h_0().child(list).child(if listening {
             footer(cx, "Finish", Action::Stop)
@@ -314,7 +314,80 @@ impl Notebook {
             footer(cx, "Review", Action::Next)
         })
     }
+    fn voice_review(&self, plan: &VoiceReview, cx: &Context<Self>) -> Div {
+        let mut list = scroll("voice-review");
+        if let Some(answer) = &plan.answer {
+            list = list.child(
+                written(22.)
+                    .w_full()
+                    .flex_none()
+                    .py_3()
+                    .child(answer.clone()),
+            );
+        }
+        for line in &plan.lines {
+            list = list.child(
+                div()
+                    .w_full()
+                    .flex_none()
+                    .py_3()
+                    .border_b_1()
+                    .border_color(rgb(RULE))
+                    .child(line.clone()),
+            );
+        }
+        if let Some(question) = &plan.question {
+            list = list.child(
+                written(22.)
+                    .w_full()
+                    .flex_none()
+                    .py_3()
+                    .text_color(rgb(BLUE))
+                    .child(question.clone()),
+            );
+        }
+        let body = col().flex_1().min_h_0().child(list);
+        if let Some(field) = self.fields.first() {
+            return body
+                .child(
+                    div()
+                        .id("reply")
+                        .w_full()
+                        .flex_none()
+                        .max_h(px(100.))
+                        .overflow_y_scroll()
+                        .child(field.clone()),
+                )
+                .child(footer(cx, "Send reply", Action::Next));
+        }
+        let buttons = row()
+            .flex_none()
+            .gap_3()
+            .py_2()
+            .child(link(cx, "Cancel", Action::Back).text_color(rgb(MUTED)))
+            .child(link(cx, "Revise", Action::Revise));
+        if self.confirming {
+            body.child(
+                small()
+                    .flex_none()
+                    .text_color(rgb(RUST))
+                    .child("Apply these changes? This can't be undone."),
+            )
+            .child(
+                buttons.child(
+                    primary(cx, "Confirm changes", Action::Next)
+                        .bg(rgb(RUST))
+                        .hover(|d| d.bg(rgb(0xa43d25))),
+                ),
+            )
+        } else {
+            body.child(buttons.child(primary(cx, "Save changes", Action::Next)))
+        }
+    }
     fn review(&self, cx: &Context<Self>) -> Div {
+        if let Some(plan) = &self.voice {
+            return self.voice_review(plan, cx);
+        }
         let mut list = scroll("review");
         if let Some(r) = &self.draft.batch {
             list = list.child(self.recipe_detail(r));
@@ -365,7 +438,7 @@ impl Notebook {
             );
         }
         if !entry.name.is_empty() {
-            let text = if self.confirm_delete {
+            let text = if self.confirming {
                 "Confirm deletion"
             } else if self.draft.rows.is_empty() {
                 "Delete entry"
@@ -410,7 +483,7 @@ impl Render for Notebook {
             Page::Portion => ("Portion".into(), "chef"),
             Page::Compose if self.recording.is_some() => ("Listening…".into(), "listen"),
             Page::Compose => (
-                (if self.recipe { "Recipe" } else { "Meal" }).into(),
+                (if self.recipe { "Recipe" } else { "Diary" }).into(),
                 "listen",
             ),
             Page::Review => ("Review".into(), "review"),

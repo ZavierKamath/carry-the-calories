@@ -19,6 +19,10 @@ logs = [dict(id=str(uuid.uuid4()), datetime=now.isoformat(), diary_day=day, name
 batch = dict(id=str(uuid.uuid4()), name="Pea soup", variant="", weight_g=800,
              ingredients=[dict(name="Peas", grams=400, basis_g=100, calories=80, protein_g=5)])
 recipes = []
+plans = [str(uuid.uuid4()) for _ in range(3)]
+requests, applied, refreshes = [], [], []
+question = 'How many grams of pea soup?'
+reply = f'Pea soup\nCarry asked: {question}\nMy answer: 200 g'
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -29,14 +33,51 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(data).encode())
 
     def do_GET(self):
+        if self.path == '/logs':
+            refreshes.append(len(applied))
         self.reply({'/logs': logs, '/recipes': recipes}[self.path])
 
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         if self.path == '/interpret':
-            assert data == {'recipe': True, 'text': 'Pea soup'}
-            return self.reply(dict(foods=[], portions=[], batch=batch))
+            if data['recipe']:
+                assert data == {'recipe': True, 'text': 'Pea soup'}
+                return self.reply(dict(foods=[], portions=[], batch=batch))
+            text = data['text']
+            assert data['voice'] and data['timezone'] and data['day'] == data['today'] == day
+            requests.append(text)
+            plan = dict(lines=[], destructive=False)
+            if text == 'Pea soup':
+                plan.update(question=question)
+            elif text == reply:
+                plan.update(id=plans[0], lines=['Add pea soup · 200 g'])
+            elif text == reply + '\nFollow-up: Actually 250 g':
+                plan.update(id=plans[1], lines=['Add pea soup · 250 g · 100 kcal · 6.3 g protein',
+                                              'Today · 554 kcal · 41.2 g protein'])
+            elif text == 'Remove soup':
+                plan.update(id=plans[2], destructive=True, lines=['Delete pea soup · 250 g',
+                                                                 'Today · 454 kcal · 34.9 g protein'])
+            else:
+                assert text == 'Protein today?'
+                plan.update(answer='You have logged 34.9 g of protein today.')
+            return self.reply(dict(foods=[dict(name='Ignore me')], portions=[], voice=plan))
+        if self.path == '/voice/apply':
+            assert self.headers['Authorization'] == 'Bearer fixture'
+            assert data == {'id': plans[len(applied) + 1]}
+            applied.append(data['id'])
+            if data['id'] == plans[1]:
+                logs.append(dict(logs[-1], id=str(uuid.uuid4()), name='Pea soup', calories=100, protein=6.3))
+            else:
+                logs.pop()
+            self.send_response(204)
+            self.end_headers()
+            return
         assert self.path == '/commit'
+        if recipes:
+            assert data['links'] == [dict(id=data['rows'][0]['id'], batch_id=batch['id'])]
+            assert 'batch_id' not in data['rows'][0]
+        else:
+            assert 'links' not in data
         logs.extend(data['rows'])
         if data['batch']:
             recipes.append(data['batch'])
@@ -117,6 +158,45 @@ fi''')]:
         click(65, 474)
         click(65, 474)
         assert len(logs) == 4
+        x('key', 'ctrl+d')
+        time.sleep(.4)
+        x('key', 'Return')
+        shot('question')
+        assert requests == ['Pea soup']
+        x('type', '200 g')
+        x('key', 'Return')
+        shot('proposal')
+        assert requests[-1] == reply and not applied
+        click(123, 665)  # Revise before saving
+        x('type', 'Actually 250 g')
+        x('key', 'Return')
+        shot('revision')
+        assert requests[-1].endswith('Actually 250 g') and not applied
+        x('key', 'Return')
+        shot('applied')
+        assert applied == [plans[1]] and refreshes[-1] == 1 and len(logs) == 5
+        for cancel in [True, False]:
+            x('key', 'ctrl+t')
+            time.sleep(.2)
+            x('type', 'Remove soup')
+            x('key', 'Return')
+            time.sleep(.4)
+            x('key', 'Return')
+            shot('confirm')
+            assert applied == [plans[1]] and len(logs) == 5
+            x('key', 'Escape' if cancel else 'Return')
+            time.sleep(.4)
+        assert applied == plans[1:] and refreshes[-1] == 2 and len(logs) == 4
+        x('key', 'ctrl+t')
+        time.sleep(.2)
+        x('type', 'Protein today?')
+        x('key', 'Return')
+        shot('answer')
+        assert requests[-1] == 'Protein today?'
+        x('key', 'Return')
+        x('key', 'Escape')
+        time.sleep(.2)
+        assert applied == plans[1:] and len(logs) == 4
         click(420, 660)
         shot('past')
         x('key', 'ctrl+q')

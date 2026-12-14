@@ -1,12 +1,6 @@
 import Foundation
 import SwiftUI
 
-struct Estimate: Codable {
-  var name: String
-  var calories: Double?
-  var protein: Double?
-  var grams: Double?
-}
 struct Extraction: Encodable {
   var text: String
   var mode: String
@@ -16,7 +10,8 @@ struct API {
   let demo: Bool
   var trace = UUID()
   var origin = "app"
-  var logs: String { demo ? "/demo/logs" : "/logs" }
+  private var prefix: String { demo ? "/demo" : "" }
+  var logs: String { prefix + "/logs" }
   func request(_ path: String, method: String = "GET", body: Data? = nil) async throws -> Data {
     var req = URLRequest(
       url: URL(string: Local.host + path)!, cachePolicy: .reloadIgnoringLocalCacheData,
@@ -73,11 +68,7 @@ struct API {
     }
     return try decoder.decode([Entry].self, from: await request(logs))
   }
-  func save(_ rows: [Entry], batch: Recipe? = nil) async throws {
-    struct Commit: Encodable {
-      let rows: [Entry]
-      let batch: Recipe?
-    }
+  func save(_ rows: [Entry], batch: Recipe? = nil, portions: [UUID: Portion] = [:]) async throws {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, e in
       let f = ISO8601DateFormatter()
@@ -85,13 +76,31 @@ struct API {
       var c = e.singleValueContainer()
       try c.encode(f.string(from: date))
     }
-    let stamped = rows.map { entry in
-      var row = entry
-      if row.diary_day == nil { row.diary_day = Calendar.current.diaryStamp(for: row.datetime) }
-      return row
-    }
-    let body = try encoder.encode(Commit(rows: stamped, batch: batch))
-    _ = try await request(demo ? "/demo/commit" : "/commit", method: "POST", body: body)
+    let body = try encoder.encode(Commit(rows: rows, batch: batch, portions: portions))
+    _ = try await request(prefix + "/commit", method: "POST", body: body)
+  }
+  func editRecipe(before: Recipe, after: Recipe) async throws {
+    let body = try JSONEncoder().encode(["before": before, "after": after])
+    _ = try await request(prefix + "/recipes", method: "PUT", body: body)
+  }
+  func checkRecipe(_ recipe: Recipe) async throws -> [Ingredient] {
+    let body = try JSONEncoder().encode(recipe)
+    let data = try await request(prefix + "/check-recipe", method: "POST", body: body)
+    return try JSONDecoder().decode(Recipe.self, from: data).ingredients
+  }
+  func recipes() async throws -> [Recipe] {
+    try JSONDecoder().decode([Recipe].self, from: await request(prefix + "/recipes"))
+  }
+  func interpret(_ text: String, recipe: Bool = false, context: VoiceContext? = nil) async throws
+    -> Interpretation
+  {
+    let body = try JSONEncoder().encode(Transcript(text: text, recipe: recipe, context: context))
+    return try JSONDecoder().decode(
+      Interpretation.self, from: await request(prefix + "/interpret", method: "POST", body: body))
+  }
+  func applyVoice(_ id: UUID) async throws {
+    let body = try JSONEncoder().encode(["id": id])
+    _ = try await request(prefix + "/voice/apply", method: "POST", body: body)
   }
   func remove(_ row: Entry) async throws {
     _ = try await request(logs + "/" + row.id.uuidString, method: "DELETE")
@@ -103,7 +112,8 @@ struct API {
   }
 }
 
-enum Stage { case idle, preparing, listening, checking, review, failed }
+enum Stage { case idle, preparing, listening, checking, review, followUp, failed }
+enum DictationSource { case mainMic, recipe }
 @MainActor @Observable final class Diary {
   private let demo = ProcessInfo.processInfo.arguments.contains("--showcase")
   var api: API { API(demo: demo, trace: session, origin: stage == .idle ? "app" : "dictation") }
@@ -120,7 +130,12 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
   var text = ""
   var draft: [Entry] = []
   var batch: Recipe?
-  var recipeMode = false
+  private var source = DictationSource.mainMic
+  var recipeMode: Bool { source == .recipe }
+  private(set) var voice: VoiceReview?
+  private(set) var context: VoiceContext?
+  private var original: String?
+  var followingUp: Bool { original != nil }
   var showingBook = false
   var freshEntries: [UUID] = []
   private(set) var undoable: [Entry] = []
@@ -129,7 +144,8 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
   var syncNotice: String?
   var notice: String?
   var saving = false
-  var loading = false
+  private var refreshCount = 0
+  var loading: Bool { refreshCount > 0 }
   private var currentDay = Calendar.current.diaryDay(containing: Date())
   private var speech: Dictation?
   private var tick: Task<Void, Never>?
@@ -162,12 +178,13 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     if day == currentDay && day != current { day = current }
     currentDay = current
   }
-  func entryDate() -> Date {
+  func entryDate(on selected: Date? = nil) -> Date {
+    let day = selected ?? self.day
     let calendar = dayCalendar
     let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!
     let last = on(day).last { calendar.diaryDay(containing: $0.datetime) == day }?.datetime
     let appended = last?.addingTimeInterval(0.01) ?? day
-    let target = max(appended, today ? Date() : noon)
+    let target = max(appended, day == currentDay ? Date() : noon)
     return calendar.diaryDay(containing: target) == day ? target : noon
   }
   private func loadCache() async {
@@ -183,17 +200,19 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     index = prepared
     if !demo { try? await storage.save(prepared.rows) }
   }
-  func refresh() async {
-    guard !loading else { return }
-    rollDay()
-    loading = true
-    defer { loading = false }
-    await loadCache()
+  func refresh(afterApply: Bool = false) async {
+    // A fetch started before /voice/apply can neither stand in for nor overwrite this one.
+    guard afterApply || !loading else { return }
+    if afterApply { generation += 1 }
     let version = generation
+    rollDay()
+    refreshCount += 1
+    defer { refreshCount -= 1 }
+    await loadCache()
     do {
       let fresh = try await api.all()
       if version == generation { await store(fresh, refreshVersion: version) }
-      syncNotice = nil
+      if version == generation { syncNotice = nil }
     } catch {
       guard !Task.isCancelled, version == generation else { return }
       if let url = error as? URLError {
@@ -211,12 +230,44 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
       }
     }
   }
-  func commit(_ items: [Entry], delete: Bool = false, recipe: Recipe? = nil) async {
-    guard !saving, !items.isEmpty || recipe != nil else { return }
+  func applyVoice(id: UUID, confirmed: Bool = false) async {
+    guard !saving, stage == .review, voice?.canApply(id, confirmed: confirmed) == true else { return }
+    saving = true
+    // A timeout can happen after the server has already changed these rows.
+    undoable = []
+    freshEntries = []
+    defer { saving = false }
+    do {
+      try await api.applyVoice(id)
+      notice = nil
+      dismiss()
+      showConfirmation("Changes saved")
+      await refresh(afterApply: true)
+    } catch { notice = error.localizedDescription }
+  }
+  private func showConfirmation(_ message: String) {
+    confirmation = message
+    Task {
+      try? await Task.sleep(for: .seconds(2))
+      if confirmation == message { confirmation = nil }
+    }
+  }
+  func commitDraft() async {
+    guard stage == .review, voice == nil else { return }
+    await commit(draft, recipe: batch, portions: linked)
+  }
+  func commit(
+    _ items: [Entry], delete: Bool = false, recipe: Recipe? = nil, portions: [UUID: Portion] = [:]
+  ) async {
+    guard !saving, voice == nil, !items.isEmpty || recipe != nil else { return }
     saving = true
     defer { saving = false }
     do {
-      if delete { try await api.remove(items[0]) } else { try await api.save(items, batch: recipe) }
+      if delete {
+        try await api.remove(items[0])
+      } else {
+        try await api.save(items, batch: recipe, portions: portions)
+      }
       if !items.isEmpty {
         await loadCache()
         let added = items.filter { index?.ids.contains($0.id) != true }
@@ -225,13 +276,7 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
         let changed = Set(items.map(\.id))
         await store(rows.filter { !changed.contains($0.id) } + (delete ? [] : items))
       }
-      if let recipe {
-        confirmation = "Saved \(recipe.name)"
-        Task {
-          try? await Task.sleep(for: .seconds(2))
-          confirmation = nil
-        }
-      }
+      if let recipe { showConfirmation("Saved \(recipe.name)") }
       if syncNotice != nil { Task { await refresh() } }
       showingBook = false
       edit = nil
@@ -278,14 +323,15 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     batch = recipe
     for i in draft.indices {
       let row = draft[i]
-      guard var portion = linked[row.id] else { continue }
+      guard var portion = linked[row.id], portion.batch.id == recipe.id else { continue }
       portion.batch = recipe
+      linked[row.id] = portion
       draft[i] = portion.entry(at: row.datetime, id: row.id)
     }
   }
   func applyEdit(_ item: Entry, delete: Bool) async {
     if stage == .review, let i = draft.firstIndex(where: { $0.id == item.id }) {
-      linked[item.id] = nil
+      if delete || item != draft[i] { linked[item.id] = nil }
       if delete { draft.remove(at: i) } else { draft[i] = item }
       edit = nil
     } else {
@@ -302,7 +348,10 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     stage = .idle
     text = ""
     draft = []
-    recipeMode = false
+    source = .mainMic
+    voice = nil
+    context = nil
+    original = nil
     batch = nil
     linked = [:]
     reference = nil
@@ -311,15 +360,38 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     latest = 0
     referenceRevision = 0
   }
-  func begin(sample: Bool = false, recipe: Bool = false) async {
-    guard stage == .idle else { return }
-    recipeMode = recipe
+  func begin(sample: Bool = false, source: DictationSource = .mainMic) async {
+    guard stage == .idle, !saving else { return }
+    self.source = source
+    rollDay()
     if past { select(date(0)) }
+    await listen(sample: sample)
+  }
+  func followUp() {
+    guard stage == .review, !saving, context != nil else { return }
+    original = text
+    text = ""
+    notice = nil
+    stage = .followUp
+  }
+  func cancelFollowUp() {
+    guard stage == .followUp, let original else { return }
+    text = original
+    self.original = nil
+    notice = nil
+    stage = .review
+  }
+  func dictateFollowUp() async {
+    guard stage == .followUp, text.isEmpty else { return }
+    session = UUID()
+    await listen(sample: false)
+  }
+  private func listen(sample: Bool) async {
     UIApplication.shared.isIdleTimerDisabled = true
     notice = nil
     stage = .preparing
     let current = session
-    api.event(recipe ? "recipe.listening" : "meal.listening")
+    api.event(recipeMode ? "recipe.listening" : "meal.listening")
     let mic = Dictation()
     if !sample && !demo && Diagnostics.audio { mic.clip = VoiceClip() }
     speech = mic
@@ -330,6 +402,7 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
       }
       guard session == current else { return }
       stage = .listening
+      if followingUp { return }
       tick = Task { [weak self] in
         while !Task.isCancelled {
           let interval = UserDefaults.standard.object(forKey: "previewInterval") as? Double ?? 1.5
@@ -345,7 +418,14 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     } catch {
       if current == session {
         api.event("speech.prepare.failed.\((error as NSError).code)")
-        dismiss()
+        if followingUp {
+          mic.cancel()
+          speech = nil
+          UIApplication.shared.isIdleTimerDisabled = false
+          stage = .followUp
+        } else {
+          dismiss()
+        }
         notice = error.localizedDescription
       }
     }
@@ -377,7 +457,7 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
     }
   }
   func finish() async {
-    guard stage == .listening || stage == .failed else { return }
+    guard stage == .listening || stage == .failed || stage == .followUp else { return }
     let current = session
     stage = .checking
     tick?.cancel()
@@ -404,23 +484,38 @@ enum Stage { case idle, preparing, listening, checking, review, failed }
       }
       guard session == current else { return }
       guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-        throw Problem("I didn't hear any food. Type it below or try again.")
+        throw Problem("I didn't hear anything. Type it below or try again.")
       }
       api.event("speech.final", text: text)
-      let meal = try await api.interpret(text, recipe: recipeMode)
-      guard session == current else { return }
-      draft = try meal.entries(at: entryDate())
-      batch = meal.batch
-      linked = [:]
-      for (row, portion) in zip(draft, meal.portions) where portion.batch.id == batch?.id {
-        linked[row.id] = portion
+      if source == .mainMic && context == nil {
+        rollDay()
+        context = VoiceContext(selected: day)
       }
+      let request = original.map {
+        VoiceContext.following($0, question: voice?.question, with: text)
+      } ?? text
+      let result = try await api.interpret(request, recipe: recipeMode, context: context)
+      guard session == current else { return }
+      switch result {
+      case .voice(let review):
+        guard context != nil else { throw Problem("Unexpected response. Nothing was saved.") }
+        voice = review
+        draft = []
+        batch = nil
+        linked = [:]
+      case .meal(let meal):
+        (draft, linked) = try meal.draft(at: entryDate(on: context?.selected))
+        batch = meal.batch
+        voice = nil
+      }
+      text = request
+      original = nil
       stage = .review
     } catch {
       if session == current {
         api.event("dictation.failed.\((error as NSError).code)", text: text)
         notice = error.localizedDescription
-        stage = .failed
+        stage = followingUp ? .followUp : .failed
       }
     }
   }

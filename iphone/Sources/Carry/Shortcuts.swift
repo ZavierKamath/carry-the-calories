@@ -28,9 +28,11 @@ extension Notification.Name {
 private func logMeal(_ text: String, recipe: Bool = false) async throws -> IntentDialog {
   let api = API(demo: false, origin: "siri")
   let time = Date()
-  let meal = try await api.interpret(text, recipe: recipe)
-  let entries = try meal.entries(at: time)
-  try await api.save(entries, batch: meal.batch)
+  guard case .meal(let meal) = try await api.interpret(text, recipe: recipe) else {
+    throw Problem("Open Carry to review this request. Nothing was saved.")
+  }
+  let (entries, portions) = try meal.draft(at: time)
+  try await api.save(entries, batch: meal.batch, portions: portions)
   await MainActor.run {
     NotificationCenter.default.post(name: .mealLogged, object: entries.map(\.id))
   }

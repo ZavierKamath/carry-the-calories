@@ -22,6 +22,29 @@ The desktop uses the iPhone build's `iphone.json`, Secret Service key and Tailsc
 
 From `desktop/`, run `cargo test --release --locked` for the unit and API tests. Run `xvfb-run -a -s '-screen 0 1000x900x24' python tests/window.py` for the GPUI window test. It uses `xdotool`, an isolated HTTP fixture and fake audio tools. Set `CARRY_SHOTS` to an existing directory to capture each screen with ImageMagick.
 
+## Change the diary by voice
+
+Use the main mic on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. While you speak, Carry still previews food names and amounts. Finish checks whether the request needs your history. Ordinary meals go to the usual editable calorie and protein estimates.
+
+Try these in separate recordings:
+
+- "Same breakfast as yesterday, but skip the banana and double the eggs."
+- "Actually, that was closer to 200 grams."
+- "Move my morning coffee to yesterday and delete the extra one from lunch."
+- "Remember yesterday's lunch as my usual Chipotle order." Then "I had half my usual Chipotle order." You can also say "Forget my usual Chipotle order."
+- "I gave away 100 grams of the buffalo chicken and finished the rest."
+- "The batch actually weighed 820 grams." This leaves previous portions alone unless you request recalculation of linked portions.
+- "How much protein would I have today if I added two eggs?" A projection doesn't log the eggs.
+- "Undo my last save." This reverses one whole save, including manual changes, across devices. Check the listed dates and foods before confirming.
+
+Review changes before saving. Reply to a question or correct the request by voice or text on iPhone, or type a reply on desktop. A pending review expires after 15 minutes, a server restart, or another diary change. The server retains at most 32 pending reviews in memory per diary. Direct-save Siri actions and the dedicated recipe flow don't enable history edits.
+
+New portions saved with a recipe link count against that batch. For older batches Carry doesn't assume the whole batch is still in the fridge. Tell it how many grams were left before you ate. Shared and discarded food reduce the balance without adding calories. A saved usual is a snapshot, not a recurring entry.
+
+On history requests, the backend sends OpenRouter up to 96 candidate diary entries from the selected, current, previous and requested dates, recent matching names and the last save, along with usual names and items, batch summaries and the transcript. It uses local time and the 4 a.m. rollover. The server resolves the returned actions, calculates totals and saves the approved changes in one transaction. Startup creates an RLS-enabled `carry_voice` table for the single private diary's recipe links, balances, usuals, revision and one undo. No separate migration command is needed.
+
+From `backend/`, run `cargo test --release --locked --bin api` for offline voice tests. `cargo test --release --locked --test voice -- --ignored` needs `CTC_BIND`, `CTC_TOKEN` and a fresh isolated `/demo` session. It makes billed model calls and checks review, save, retries, stale changes, queries and undo. See `backend/experiments/README.md` for the earlier performance experiments.
+
 ## Personal build on Linux
 
 - Keep Tailscale connected on the iPhone and development machine.

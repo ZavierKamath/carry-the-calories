@@ -89,6 +89,81 @@ struct Editor: View {
     }.panel().disabled(d.saving).onAppear { if !existing { focus = true } }
   }
 }
+private struct VoiceChanges: View {
+  let review: VoiceReview
+
+  var content: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if let answer = review.answer { Text(answer).font(.gramField) }
+      ForEach(review.lines.indices, id: \.self) { index in
+        Text(review.lines[index]).monospacedDigit()
+        Divider()
+      }
+      if let question = review.question {
+        Text(question).font(.gramField).foregroundStyle(Color.pencil)
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+      .textSelection(.enabled)
+  }
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      content.fixedSize(horizontal: false, vertical: true)
+      ScrollView { content }
+    }.frame(maxHeight: 360)
+  }
+}
+
+private struct VoiceActions: View {
+  @Environment(Diary.self) private var d
+  let review: VoiceReview
+  @State private var confirm = false
+
+  var body: some View {
+    if let id = review.id {
+      Action(title: d.saving ? "Saving…" : review.destructive ? "Save changes…" : "Save changes") {
+        if review.destructive { confirm = true } else { Task { await d.applyVoice(id: id) } }
+      }.confirmationDialog("Save these changes?", isPresented: $confirm, titleVisibility: .visible) {
+        Button("Save changes", role: .destructive) {
+          Task { await d.applyVoice(id: id, confirmed: true) }
+        }
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text("Check the entries and dates before saving the whole change.")
+      }
+    }
+    Button { d.followUp() } label: {
+      Label(review.question == nil ? "Follow up" : "Reply", systemImage: "mic")
+        .font(.gramAction).foregroundStyle(Color.pencil).frame(minHeight: 44)
+    }
+  }
+}
+
+private struct FollowUp: View {
+  @Environment(Diary.self) private var d
+
+  var body: some View {
+    @Bindable var d = d
+    if let question = d.voice?.question {
+      ScrollView {
+        Text(question).frame(maxWidth: .infinity, alignment: .leading)
+      }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: 100)
+    }
+    TextField("Type a reply or correction", text: $d.text, axis: .vertical)
+      .lineLimit(1...4).padding(12)
+      .background(Color.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+    if let notice = d.notice { Text(notice).font(.gramNote).foregroundStyle(Color.rust) }
+    if d.text.isEmpty {
+      Action(title: "Dictate reply") { Task { await d.dictateFollowUp() } }
+    } else {
+      Action(title: "Review again") { Task { await d.finish() } }
+        .disabled(d.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+    Button("Back to review") { d.cancelFollowUp() }
+      .font(.gramLabel).foregroundStyle(Color.pencil).frame(minHeight: 44)
+  }
+}
+
 struct VoicePanel: View {
   @Environment(Diary.self) private var d
   @State private var editingRecipe: Recipe?
@@ -106,7 +181,13 @@ struct VoicePanel: View {
     case .preparing: return "Preparing speech…"
     case .listening: return "Listening…"
     case .checking: return d.recipeMode ? "Checking recipe…" : "Checking portions…"
-    case .review: return d.batch != nil ? "Check your batch" : "Check estimates"
+    case .followUp: return d.voice?.question == nil ? "Follow up" : "Your reply"
+    case .review:
+      if let voice = d.voice {
+        if voice.id != nil { return "Review changes" }
+        return voice.question == nil ? "Your answer" : "One question"
+      }
+      return d.batch != nil ? "Check your batch" : "Check estimates"
     default: return "Describe your meal"
     }
   }
@@ -117,7 +198,11 @@ struct VoicePanel: View {
         d.dismiss()
         d.notice = nil
       }
-      if d.stage == .failed {
+      if d.stage == .followUp {
+        FollowUp()
+      } else if d.stage == .review, let voice = d.voice {
+        VoiceChanges(review: voice)
+      } else if d.stage == .failed {
         TextField("Describe your meal", text: $d.text, axis: .vertical).lineLimit(1...4).padding(12)
           .background(Color.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
       } else if d.stage == .preparing {
@@ -128,9 +213,9 @@ struct VoicePanel: View {
       } else if d.stage != .review {
         Text(
           d.text.isEmpty
-            ? (d.recipeMode
+            ? (d.followingUp ? "Tell me what to change…" : d.recipeMode
               ? "Name your dish and its ingredients, or tell me what changed…"
-              : "Tell me what you ate or made…") : d.text
+              : "Tell me what you ate, ask a question or change an entry…") : d.text
         ).font(.gram(22))
           .lineLimit(4).truncationMode(.head).frame(
             maxWidth: .infinity, minHeight: 64, alignment: .leading)
@@ -158,7 +243,7 @@ struct VoicePanel: View {
         )
         .font(.gramNote).foregroundStyle(Color.muted)
       }
-      if !d.draft.isEmpty {
+      if !d.draft.isEmpty, !d.followingUp {
         let review = d.stage == .review
         VStack(spacing: 0) {
           if review { Labels() }
@@ -194,12 +279,16 @@ struct VoicePanel: View {
           }
         }
       }
-      if let notice = d.notice { Text(notice).font(.gramNote).foregroundStyle(Color.rust) }
+      if d.stage != .followUp, let notice = d.notice {
+        Text(notice).font(.gramNote).foregroundStyle(Color.rust)
+      }
       switch d.stage {
       case .listening: Action(title: "Finish & review") { Task { await d.finish() } }
       case .failed: Action(title: "Check again") { Task { await d.finish() } }
       case .review:
-        if !d.draft.isEmpty || d.batch != nil {
+        if let voice = d.voice {
+          VoiceActions(review: voice)
+        } else if !d.draft.isEmpty || d.batch != nil {
           if invalid {
             Text("Enter a positive number or zero.").font(.gramNote).foregroundStyle(Color.rust)
           } else if let correction {
@@ -212,16 +301,29 @@ struct VoicePanel: View {
           }
           Action(title: saveTitle) {
             typing = nil
-            Task { await d.commit(d.draft, recipe: d.batch) }
+            Task { await d.commitDraft() }
           }.disabled(invalid).opacity(invalid ? 0.55 : 1)
         }
-        Button("Revise transcript") {
-          correction = nil
-          invalid = false
-          d.stage = .failed
-        }.font(.gramLabel).foregroundStyle(
-          Color.pencil
-        ).frame(minHeight: 36)
+        if d.voice == nil {
+          HStack(spacing: 24) {
+            Button("Revise transcript") {
+              typing = nil
+              correction = nil
+              invalid = false
+              d.stage = .failed
+            }
+            if d.context != nil {
+              Button {
+                typing = nil
+                correction = nil
+                invalid = false
+                d.followUp()
+              } label: {
+                Label("Follow up", systemImage: "mic")
+              }
+            }
+          }.font(.gramLabel).foregroundStyle(Color.pencil).frame(minHeight: 44)
+        }
       default: EmptyView()
       }
       if d.stage == .listening {

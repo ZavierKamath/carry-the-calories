@@ -9,9 +9,6 @@ extension Color {
   static let rule = Color(red: 0.83, green: 0.86, blue: 0.88)
   static let muted = Color(red: 0.43, green: 0.42, blue: 0.39)
 }
-func number(_ value: Double) -> String {
-  value.formatted(.number.precision(.fractionLength(0...1)))
-}
 func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
   items.reduce(0) { $0 + (protein ? $1.protein : $1.calories) }
 }
@@ -336,7 +333,7 @@ struct Notebook: View {
             d.showingBook = true
           }
           Button("Dictate recipe", systemImage: "mic.fill") {
-            Task { await d.begin(recipe: true) }
+            Task { await d.begin(source: .recipe) }
           }
           Button("Siri & Shortcuts", systemImage: "shortcuts") { showShortcuts = true }
         }

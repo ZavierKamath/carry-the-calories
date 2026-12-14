@@ -36,6 +36,7 @@ enum Action {
     Back,
     Next,
     ChangeText,
+    Revise,
 }
 
 pub struct Notebook {
@@ -56,8 +57,9 @@ pub struct Notebook {
     transcript: String,
     fields: Vec<Entity<Field>>,
     draft: Commit,
+    voice: Option<VoiceReview>,
     editing: Option<Entry>,
-    confirm_delete: bool,
+    confirming: bool,
     book: Vec<Recipe>,
     selected: usize,
 }
@@ -86,8 +88,9 @@ impl Notebook {
             transcript: String::new(),
             fields: vec![],
             draft: Commit::default(),
+            voice: None,
             editing: None,
-            confirm_delete: false,
+            confirming: false,
             book: vec![],
             selected: 0,
         };
@@ -196,12 +199,13 @@ impl Notebook {
     }
     fn change(&mut self, page: Page, w: &mut Window, cx: &mut Context<Self>) {
         self.page = page;
-        self.confirm_delete = false;
+        self.confirming = false;
         self.recording = None;
         self.fields.clear();
         w.focus(&self.focus, cx);
         if page == Page::Note {
             self.editing = None;
+            self.voice = None;
             self.transcript.clear();
             self.draft = Commit::default();
             self.book.clear();
@@ -302,29 +306,76 @@ impl Notebook {
         };
         Ok(row)
     }
+    fn check(&mut self, text: String, w: &Window, cx: &mut Context<Self>) -> Result<()> {
+        ensure!(
+            !text.is_empty() && text.len() <= 5000,
+            "Enter a request in up to 5,000 bytes, including any replies."
+        );
+        let recipe = self.recipe;
+        let first = Entry::new(self.day, self.diary.on(self.day));
+        self.run(
+            "Checking…",
+            w,
+            cx,
+            move || Ok((Api::connect()?.interpret(&text, recipe, first)?, text)),
+            |s, (review, text), w, cx| {
+                s.transcript = text;
+                s.change(Page::Review, w, cx);
+                match review {
+                    Review::Meal(draft) => {
+                        s.voice = None;
+                        s.draft = draft;
+                    }
+                    Review::Voice(plan) => {
+                        let needs_reply = plan.id.is_none();
+                        s.voice = Some(plan);
+                        if needs_reply {
+                            s.revise(w, cx);
+                        }
+                    }
+                }
+            },
+        );
+        Ok(())
+    }
+    fn revise(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.confirming = false;
+        self.fields([(String::new(), "Type a reply or correction…")], w, cx);
+    }
+    fn submit_review(&mut self, w: &mut Window, cx: &mut Context<Self>) -> Result<()> {
+        let Some(plan) = &self.voice else {
+            self.save(self.draft.clone(), None, w, cx);
+            return Ok(());
+        };
+        if !self.fields.is_empty() {
+            let reply = self.value(0, cx);
+            ensure!(!reply.is_empty(), "Type a reply or correction first.");
+            return self.check(plan.follow_up(&self.transcript, &reply), w, cx);
+        }
+        let Some(id) = plan.id else { return Ok(()) };
+        if plan.destructive && !self.confirming {
+            self.confirming = true;
+            return Ok(());
+        }
+        self.confirming = false;
+        self.run(
+            "Saving…",
+            w,
+            cx,
+            move || Api::connect()?.apply_voice(id),
+            |s, (), w, cx| {
+                // A plan can edit or remove entries across multiple days.
+                s.revision += 1;
+                s.change(Page::Note, w, cx);
+                s.refresh(cx);
+            },
+        );
+        Ok(())
+    }
     fn submit(&mut self, w: &mut Window, cx: &mut Context<Self>) -> Result<()> {
         match self.page {
-            Page::Compose => {
-                let text = self.value(0, cx);
-                ensure!(
-                    !text.is_empty() && text.len() <= 5000,
-                    "Describe your meal or recipe in up to 5,000 bytes."
-                );
-                self.transcript = text.clone();
-                let recipe = self.recipe;
-                let first = Entry::new(self.day, self.diary.on(self.day));
-                self.run(
-                    "Checking…",
-                    w,
-                    cx,
-                    move || Api::connect()?.interpret(&text, recipe)?.review(first),
-                    |s, draft, w, cx| {
-                        s.draft = draft;
-                        s.change(Page::Review, w, cx);
-                    },
-                );
-            }
-            Page::Review => self.save(self.draft.clone(), None, w, cx),
+            Page::Compose => self.check(self.value(0, cx), w, cx)?,
+            Page::Review => self.submit_review(w, cx)?,
             Page::Edit => {
                 let entry = self.edited(cx)?;
                 if let Some(draft) = self.draft.rows.iter_mut().find(|e| e.id == entry.id) {
@@ -388,10 +439,10 @@ impl Notebook {
                     } else {
                         self.change(Page::Review, w, cx);
                     }
-                } else if self.confirm_delete {
+                } else if self.confirming {
                     self.save(Commit::default(), Some(id), w, cx);
                 } else {
-                    self.confirm_delete = true;
+                    self.confirming = true;
                 }
             }
             Action::Book => self.run(
@@ -440,6 +491,7 @@ impl Notebook {
                     );
                 }
             }
+            Action::Revise => self.revise(w, cx),
             Action::ChangeText => {
                 self.draft = Commit::default();
                 self.compose(w, cx);

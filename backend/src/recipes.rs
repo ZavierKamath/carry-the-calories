@@ -1,7 +1,7 @@
 use crate::{
     Error,
     ai::{self, Client, FAILURE, TERRA},
-    db_error, save_all,
+    db_error, voice,
 };
 use axum::{Extension, Json, extract::State, http::StatusCode};
 use backend::models::Log;
@@ -19,7 +19,7 @@ const INVALID: Error = (
     "Check the recipe name, ingredients and weights.",
 );
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 struct Ingredient {
     name: String,
     grams: f64,
@@ -29,21 +29,52 @@ struct Ingredient {
     source: Option<String>,
     state: Option<String>,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Recipe {
-    id: Uuid,
-    name: String,
-    variant: String,
-    weight_g: Option<f64>,
+    pub id: Uuid,
+    pub name: String,
+    pub variant: String,
+    pub weight_g: Option<f64>,
     ingredients: Vec<Ingredient>,
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
-    saved_at: Option<String>,
+    pub saved_at: Option<String>,
 }
 fn weight(g: f64) -> bool {
     (0.001..=100000.).contains(&g)
 }
 impl Recipe {
-    fn validate(&self) -> Result<(), Error> {
+    pub fn description(&self) -> String {
+        self.ingredients
+            .iter()
+            .map(|i| {
+                format!(
+                    "{} {} g ({} kcal, {} g protein per {} g)",
+                    i.name, i.grams, i.calories, i.protein_g, i.basis_g
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+    pub fn weight(&self) -> f64 {
+        self.weight_g
+            .unwrap_or_else(|| self.ingredients.iter().map(|i| i.grams).sum())
+    }
+    pub fn nutrition(&self, grams: f64) -> (f64, f64) {
+        let scale = grams / self.weight();
+        (
+            self.ingredients
+                .iter()
+                .map(|i| i.grams * i.calories / i.basis_g)
+                .sum::<f64>()
+                * scale,
+            self.ingredients
+                .iter()
+                .map(|i| i.grams * i.protein_g / i.basis_g)
+                .sum::<f64>()
+                * scale,
+        )
+    }
+    pub fn validate(&self) -> Result<(), Error> {
         if self.name.trim().is_empty()
             || self.name.len() > 180
             || self.variant.len() > 200
@@ -115,22 +146,7 @@ pub async fn edit(State(db): State<PgPool>, Json(edit): Json<Edit>) -> Result<St
     if edit.before.id != edit.after.id {
         return Err(INVALID);
     }
-    // Compare against the opened version. Retrying an identical save is also safe.
-    let result =
-        sqlx::query("UPDATE carry_recipes SET batch=$3 WHERE id=$1 AND (batch=$2 OR batch=$3)")
-            .bind(edit.before.id)
-            .bind(DbJson(&edit.before))
-            .bind(DbJson(&edit.after))
-            .execute(&db)
-            .await
-            .map_err(db_error)?;
-    if result.rows_affected() == 0 {
-        return Err((
-            StatusCode::CONFLICT,
-            "This recipe changed. Reopen it and try again.",
-        ));
-    }
-    Ok(StatusCode::NO_CONTENT)
+    voice::store::edit(db, edit.before, edit.after).await
 }
 
 pub async fn check(
@@ -198,12 +214,14 @@ async fn research(client: &Client, recipe: &mut Recipe, mut indices: Vec<usize>)
 pub struct Commit {
     batch: Option<Recipe>,
     rows: Vec<Log>,
+    #[serde(default)]
+    links: Vec<voice::store::Link>,
 }
 pub async fn commit(
     State(db): State<PgPool>,
     Json(input): Json<Commit>,
 ) -> Result<StatusCode, Error> {
-    save_all(db, input.rows, input.batch).await
+    voice::store::save(db, input.rows, input.batch, input.links).await
 }
 
 #[derive(Deserialize)]
@@ -231,7 +249,7 @@ struct Patch {
     weight_g: Option<f64>,
     changes: Vec<Change>,
 }
-async fn make(client: &Client, text: &str, base: Option<&Recipe>) -> Result<Recipe, Error> {
+pub async fn make(client: &Client, text: &str, base: Option<&Recipe>) -> Result<Recipe, Error> {
     let input = json!({"transcript":text,"base":base.map(|r|json!({"name":r.name,"variant":r.variant,"rows":r.ingredients.iter().enumerate().map(|(i,v)|json!([i+1,v.name,v.grams,v.basis_g,v.calories,v.protein_g,v.state])).collect::<Vec<_>>() }))});
     let mut patches = client
         .ask::<Patch>(
@@ -301,6 +319,10 @@ pub struct Transcript {
     text: String,
     #[serde(default)]
     recipe: bool,
+    #[serde(default)]
+    voice: bool,
+    #[serde(flatten)]
+    calendar: voice::CalendarInput,
 }
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -319,6 +341,11 @@ enum Action {
         unit: Option<String>,
     },
     Clarify,
+    History {
+        #[serde(default)]
+        dates: Vec<chrono::NaiveDate>,
+        search: Option<String>,
+    },
 }
 #[derive(Serialize)]
 struct Portion {
@@ -331,31 +358,62 @@ pub struct Draft {
     batch: Option<Recipe>,
     foods: Vec<ai::Entry>,
     portions: Vec<Portion>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    voice: Option<voice::Review>,
 }
 
 pub async fn interpret(
     State(db): State<PgPool>,
     Extension(client): Extension<Client>,
+    Extension(reviews): Extension<voice::store::Reviews>,
     Json(input): Json<Transcript>,
 ) -> Result<Json<Draft>, Error> {
     if input.text.trim().is_empty() || input.text.len() > 5000 {
         return Err(UNCLEAR);
     }
-    let Json(book) = list(State(db)).await?;
+    let Json(book) = list(State(db.clone())).await?;
     let catalog: Vec<_> = book
         .iter()
         .enumerate()
         .map(|(i, r)| json!([i + 1, r.name, r.variant, r.saved_at]))
         .collect();
-    let plan: Vec<Action> = client
-        .ask(
-            TERRA,
-            "low",
+    let smart = input.voice && !input.recipe;
+    let mut data = json!({"catalog":catalog,"recipe_mode":input.recipe,"transcript":input.text});
+    let prompt = if smart {
+        data["today"] = json!(input.calendar.today);
+        data["selected_day"] = json!(input.calendar.day);
+        concat!(
             include_str!("interpret.txt"),
-            &json!({"catalog":catalog,"recipe_mode":input.recipe,"transcript":input.text})
-                .to_string(),
+            include_str!("voice/gate.txt")
         )
-        .await?;
+    } else {
+        include_str!("interpret.txt")
+    };
+    let plan: Vec<Action> = client.ask(TERRA, "low", prompt, &data.to_string()).await?;
+    if smart {
+        let history = plan.iter().find_map(|s| match s {
+            Action::History { dates, search } => Some((dates.as_slice(), search.as_deref())),
+            _ => None,
+        });
+        if let Some((dates, search)) = history {
+            let review = voice::plan(
+                &db,
+                &client,
+                &reviews,
+                input.calendar,
+                &input.text,
+                dates,
+                search,
+            )
+            .await?;
+            return Ok(Json(Draft {
+                batch: None,
+                foods: vec![],
+                portions: vec![],
+                voice: Some(review),
+            }));
+        }
+    }
     if plan.is_empty() || plan.len() > 33 {
         return Err(UNCLEAR);
     }
@@ -416,5 +474,6 @@ pub async fn interpret(
         batch,
         foods,
         portions,
+        voice: None,
     }))
 }

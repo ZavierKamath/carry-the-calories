@@ -2,12 +2,6 @@ import AVFoundation
 import Foundation
 import Speech
 
-struct Problem: LocalizedError {
-  let message: String
-  init(_ message: String) { self.message = message }
-  var errorDescription: String? { message }
-}
-
 @MainActor final class Dictation {
   var clip: VoiceClip?
   private var analyzer: SpeechAnalyzer?

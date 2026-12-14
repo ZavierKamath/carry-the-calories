@@ -690,6 +690,7 @@ dependencies = [
  "chrono",
  "gpui",
  "gpui_platform",
+ "iana-time-zone",
  "serde",
  "serde_json",
  "tempfile",

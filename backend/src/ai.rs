@@ -19,6 +19,13 @@ pub struct Client {
     key: String,
 }
 impl Client {
+    #[cfg(test)]
+    pub fn offline() -> Self {
+        Self {
+            http: reqwest::Client::new(),
+            key: String::new(),
+        }
+    }
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
             http: reqwest::Client::builder()
@@ -28,6 +35,11 @@ impl Client {
         })
     }
     async fn message(&self, payload: Value) -> Result<Value, Error> {
+        #[cfg(test)]
+        assert!(
+            !self.key.is_empty(),
+            "offline test requested model inference"
+        );
         let start = std::time::Instant::now();
         let mut info = json!({"model":payload["model"],"effort":payload["reasoning"]["effort"],"search":payload.get("tools").is_some()});
         let result = self
@@ -101,9 +113,18 @@ impl Client {
             items: Vec<T>,
         }
         let text = message["content"].as_str().ok_or(FAILURE)?;
-        Ok(serde_json::from_str::<Answer<T>>(text)
-            .map_err(|_| FAILURE)?
-            .items)
+        match serde_json::from_str::<Answer<T>>(text) {
+            Ok(answer) => Ok(answer.items),
+            Err(_) => {
+                // Some models return a single unwrapped clarification. Never recover a write this way.
+                let value: Value = serde_json::from_str(text).map_err(|_| FAILURE)?;
+                if value["kind"] == "clarify" && value.get("items").is_none() {
+                    Ok(vec![serde_json::from_value(value).map_err(|_| FAILURE)?])
+                } else {
+                    Err(FAILURE)
+                }
+            }
+        }
     }
 }
 #[derive(Deserialize)]
@@ -140,13 +161,13 @@ pub struct Input {
 }
 #[derive(Serialize)]
 pub struct Entry {
-    name: String,
-    calories: Option<f64>,
-    protein: Option<f64>,
-    grams: Option<f64>,
+    pub name: String,
+    pub calories: Option<f64>,
+    pub protein: Option<f64>,
+    pub grams: Option<f64>,
 }
 pub type Food = (String, Option<f64>, Option<String>);
-fn label((name, amount, unit): Food) -> String {
+pub fn label((name, amount, unit): Food) -> String {
     let Some(q) = amount else {
         return format!("{name} · ~1 serving");
     };

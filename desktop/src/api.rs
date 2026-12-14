@@ -1,6 +1,7 @@
 use crate::diary::*;
 use anyhow::{Context, Result, bail, ensure};
-use serde::{Deserialize, de::DeserializeOwned};
+use chrono::Local;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
 use std::{fs, net::Ipv4Addr, process::Command, time::Duration};
 use ureq::{Agent, Body, http::Response};
@@ -141,7 +142,18 @@ impl Api {
         self.get("/recipes")
     }
 
-    pub fn interpret(&self, text: &str, recipe: bool) -> Result<Meal> {
+    pub fn interpret(&self, text: &str, recipe: bool, first: Entry) -> Result<Review> {
+        let request = if recipe {
+            json!({"text": text, "recipe": true})
+        } else {
+            let now = Local::now();
+            let timezone = iana_time_zone::get_timezone()
+                .ok()
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| now.format("%:z").to_string());
+            json!({"text": text, "recipe": false, "voice": true,
+                   "today": diary_day(now), "day": first.day(), "timezone": timezone})
+        };
         let response = self
             .agent
             .post(format!("{}/interpret", self.url))
@@ -149,20 +161,50 @@ impl Api {
             .config()
             .timeout_global(Some(Duration::from_secs(65)))
             .build()
-            .send_json(json!({"text":text, "recipe":recipe}));
-        Self::checked(response)?
+            .send_json(request);
+        let mut data: serde_json::Value = Self::checked(response)?
             .into_with_config()
             .limit(2 * 1024 * 1024)
             .read_json()
-            .context("Couldn't read the estimate.")
+            .context("Couldn't read the estimate.")?;
+        // Never fall back to logging a meal if the server sent a broken voice plan.
+        if !data["voice"].is_null() {
+            let plan = serde_json::from_value(data["voice"].take())
+                .context("Couldn't read the proposed changes.")?;
+            return Ok(Review::Voice(plan));
+        }
+        let meal: Meal = serde_json::from_value(data).context("Couldn't read the estimate.")?;
+        Ok(Review::Meal(meal.review(first)?))
+    }
+
+    pub fn apply_voice(&self, id: Uuid) -> Result<()> {
+        Self::checked(
+            self.agent
+                .post(format!("{}/voice/apply", self.url))
+                .header("Authorization", &self.auth)
+                .send_json(json!({"id": id})),
+        )?;
+        Ok(())
     }
 
     pub fn save(&self, commit: &Commit) -> Result<()> {
+        #[derive(Serialize)]
+        struct Payload<'a> {
+            #[serde(flatten)]
+            commit: &'a Commit,
+            #[serde(skip_serializing_if = "Vec::is_empty")]
+            links: Vec<serde_json::Value>,
+        }
+        let links = commit
+            .rows
+            .iter()
+            .filter_map(|row| Some(json!({"id": row.id, "batch_id": row.batch_id?})))
+            .collect();
         Self::checked(
             self.agent
                 .post(format!("{}/commit", self.url))
                 .header("Authorization", &self.auth)
-                .send_json(commit),
+                .send_json(Payload { commit, links }),
         )?;
         Ok(())
     }
@@ -200,60 +242,112 @@ mod tests {
         net::TcpListener,
     };
 
-    #[test]
-    fn authenticated_recipe_review_and_commit() {
+    fn fixture() -> (Api, TcpListener) {
         let server = TcpListener::bind("127.0.0.1:0").unwrap();
         let api = Api::new(
             format!("http://{}", server.local_addr().unwrap()),
             "fixture",
         );
-        let mock = std::thread::spawn(move || {
-            for path in ["/interpret", "/commit"] {
-                let (mut stream, _) = server.accept().unwrap();
-                let mut reader = BufReader::new(&stream);
-                let headers: Vec<_> = reader
-                    .by_ref()
-                    .lines()
-                    .map(Result::unwrap)
-                    .take_while(|l| !l.is_empty())
-                    .collect();
-                assert_eq!(headers[0], format!("POST {path} HTTP/1.1"));
-                assert!(
-                    headers
-                        .iter()
-                        .any(|h| h.eq_ignore_ascii_case("authorization: Bearer fixture"))
-                );
-                let len = headers
-                    .iter()
-                    .find_map(|h| {
-                        h.to_lowercase()
-                            .strip_prefix("content-length: ")?
-                            .parse()
-                            .ok()
-                    })
-                    .unwrap();
-                let mut body = vec![0; len];
-                reader.read_exact(&mut body).unwrap();
-                let input: serde_json::Value = serde_json::from_slice(&body).unwrap();
-                let response = if path == "/interpret" {
-                    assert_eq!(input, json!({"text":"Soup", "recipe":true}));
-                    json!({"batch":{"id": Uuid::new_v4(), "name":"Soup", "variant":"", "ingredients":[{"name":"peas","grams":200,"basis_g":100,"calories":80,"protein_g":5}]},"portions":[],"foods":[]}).to_string()
-                } else {
-                    assert_eq!(input["rows"], json!([]));
-                    assert_eq!(input["batch"]["name"], "Soup");
-                    String::new()
-                };
-                write!(
-                    stream,
-                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{response}",
-                    response.len()
-                )
-                .unwrap();
-            }
-        });
-        let meal = api.interpret("Soup", true).unwrap();
-        api.save(&meal.review(Entry::new(today(), &[])).unwrap())
+        (api, server)
+    }
+
+    fn post(
+        server: &TcpListener,
+        path: &str,
+        response: Option<serde_json::Value>,
+    ) -> serde_json::Value {
+        let (mut stream, _) = server.accept().unwrap();
+        let mut reader = BufReader::new(&stream);
+        let headers: Vec<_> = reader
+            .by_ref()
+            .lines()
+            .map(Result::unwrap)
+            .take_while(|l| !l.is_empty())
+            .collect();
+        assert_eq!(headers[0], format!("POST {path} HTTP/1.1"));
+        assert!(
+            headers
+                .iter()
+                .any(|h| h.eq_ignore_ascii_case("authorization: Bearer fixture"))
+        );
+        let len = headers
+            .iter()
+            .find_map(|h| {
+                h.to_lowercase()
+                    .strip_prefix("content-length: ")?
+                    .parse()
+                    .ok()
+            })
             .unwrap();
+        let mut body = vec![0; len];
+        reader.read_exact(&mut body).unwrap();
+        let (status, response) = match response {
+            Some(data) => ("200 OK", data.to_string()),
+            None => ("204 No Content", String::new()),
+        };
+        write!(
+            stream,
+            "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{response}",
+            response.len()
+        )
+        .unwrap();
+        serde_json::from_slice(&body).unwrap()
+    }
+
+    #[test]
+    fn voice_uses_selected_day_and_ignores_meal() {
+        let (api, server) = fixture();
+        let day = today() - chrono::Days::new(3);
+        let id = Uuid::new_v4();
+        let mock = std::thread::spawn(move || {
+            let response = json!({"foods":[{"name":"Soup"}], "portions":[],
+                "voice":{"lines":["Remove soup"], "destructive":true, "id":id}});
+            let input = post(&server, "/interpret", Some(response));
+            assert_eq!(input["text"], "Remove soup");
+            assert_eq!(input["recipe"], false);
+            assert_eq!(input["voice"], true);
+            assert_eq!(input["today"], today().to_string());
+            assert_eq!(input["day"], day.to_string());
+            assert!(!input["timezone"].as_str().unwrap().is_empty());
+            assert_eq!(post(&server, "/voice/apply", None), json!({"id":id}));
+        });
+        let Review::Voice(plan) = api
+            .interpret("Remove soup", false, Entry::new(day, &[]))
+            .unwrap()
+        else {
+            panic!("expected a voice plan");
+        };
+        assert!(plan.destructive);
+        api.apply_voice(plan.id.unwrap()).unwrap();
+        mock.join().unwrap();
+    }
+
+    #[test]
+    fn authenticated_recipe_review_and_commit() {
+        let (api, server) = fixture();
+        let mock = std::thread::spawn(move || {
+            let batch = json!({"id": Uuid::new_v4(), "name":"Soup", "variant":"",
+                "ingredients":[{"name":"peas","grams":200,"basis_g":100,"calories":80,"protein_g":5}]});
+            let response = json!({"batch":batch,"portions":[{"batch":batch, "fraction":0.5}],
+                "foods":[{"name":"Bread", "calories":70, "protein":3}]});
+            let input = post(&server, "/interpret", Some(response));
+            assert_eq!(input, json!({"text":"Soup", "recipe":true}));
+            let commit = post(&server, "/commit", None);
+            assert_eq!(commit["rows"].as_array().unwrap().len(), 2);
+            assert_eq!(commit["batch"]["id"], batch["id"]);
+            assert_eq!(
+                commit["links"],
+                json!([{"id":commit["rows"][0]["id"], "batch_id":batch["id"]}])
+            );
+            assert!(commit["rows"][0].get("batch_id").is_none());
+        });
+        let Review::Meal(commit) = api
+            .interpret("Soup", true, Entry::new(today(), &[]))
+            .unwrap()
+        else {
+            panic!("expected recipe");
+        };
+        api.save(&commit).unwrap();
         mock.join().unwrap();
     }
 }

@@ -24,6 +24,9 @@ pub struct Entry {
     pub id: Uuid,
     pub datetime: DateTime<Utc>,
     pub diary_day: Option<Day>,
+    // /commit expects recipe associations in links, not inside rows.
+    #[serde(skip_serializing)]
+    pub batch_id: Option<Uuid>,
     pub name: String,
     pub calories: f64,
     pub protein: f64,
@@ -60,6 +63,7 @@ impl Entry {
             id: Uuid::new_v4(),
             datetime,
             diary_day: Some(day),
+            batch_id: None,
             name: String::new(),
             calories: 0.,
             protein: 0.,
@@ -208,6 +212,7 @@ impl Recipe {
         );
         let t = self.nutrition();
         row.name = format!("{} · {} g", self.label(), number(grams));
+        row.batch_id = Some(self.id);
         row.grams = Some(grams);
         row.calories = (t.calories * grams / self.weight()).round();
         row.protein = (t.protein * grams / self.weight() * 10.).round() / 10.;
@@ -231,6 +236,29 @@ impl Recipe {
             "Enter grams or a fraction like 1/4."
         );
         Ok(grams)
+    }
+}
+
+pub enum Review {
+    Meal(Commit),
+    Voice(VoiceReview),
+}
+
+#[derive(Deserialize)]
+pub struct VoiceReview {
+    pub lines: Vec<String>,
+    pub answer: Option<String>,
+    pub question: Option<String>,
+    pub destructive: bool,
+    pub id: Option<Uuid>,
+}
+
+impl VoiceReview {
+    pub fn follow_up(&self, original: &str, reply: &str) -> String {
+        match &self.question {
+            Some(question) => format!("{original}\nCarry asked: {question}\nMy answer: {reply}"),
+            None => format!("{original}\nFollow-up: {reply}"),
+        }
     }
 }
 

@@ -68,7 +68,7 @@ struct RecipeBook: View {
         HStack(spacing: 18) {
           Button {
             d.showingBook = false
-            Task { await d.begin(recipe: true) }
+            Task { await d.begin(source: .recipe) }
           } label: {
             NotebookLabel(title: "Dictate", mark: .mic)
           }
@@ -194,7 +194,8 @@ private struct BatchPage: View {
             first: number(p.weight) + " g", kcal: number(p.calories.rounded()),
             protein: number(p.protein) + "g")
           Action(title: d.saving ? "Saving…" : "Add to note") {
-            Task { await d.commit([p.entry(at: d.entryDate())]) }
+            let row = p.entry(at: d.entryDate())
+            Task { await d.commit([row], portions: [row.id: p]) }
           }
           .buttonStyle(.plain).disabled(d.saving)
         }
