@@ -1,0 +1,22 @@
+[
+  ["second", "Take out the later of today's two lattes, I didn't end up drinking that one.", [{"kind":"delete","id":"r8"}]],
+  ["scratch", "I was gonna say delete the morning latte. Actually don't change anything.", []],
+  ["both", "My two lattes from today actually belong on yesterday's page.", [{"kind":"move","id":"r2","day":"yesterday"},{"kind":"move","id":"r8","day":"yesterday"}]],
+  ["conflict", "Get rid of that latte I had today.", [{"kind":"clarify"}]],
+  ["switch", "I didn't have the salmon, please remove that from the log, oh wait no, leave it there and just change it to 90 grams.", [{"kind":"resize","id":"r1","grams":90}]],
+  ["recent", "That last one was only eighty five grams.", [{"kind":"resize","id":"r1","grams":85}]],
+  ["correction", "That yogurt I logged this morning was two fifty, sorry two hundred and thirty grams.", [{"kind":"resize","id":"r6","grams":230}]],
+  ["simple-copy", "Yesterday morning's bagel again please, just half of it.", [{"kind":"copy","id":"p3","factor":0.5}]],
+  ["compound", "Breakfast like yesterday except no butter and half the bagel. Also take today's yogurt out of the diary.", [{"kind":"copy","id":"p3","factor":0.5},{"kind":"copy","id":"p8","factor":1},{"kind":"delete","id":"r6"}]],
+  ["repeat-and-add", "I had my normal Subway lunch and a banana.", [{"kind":"copy","id":"w7","factor":1},{"kind":"food","name":"banana","amount":1,"unit":"each"}]],
+  ["repeat-and-edit", "Usual burrito today, and change that salmon entry to 125 grams.", [{"kind":"copy","id":"w4","factor":1},{"kind":"resize","id":"r1","grams":125}]],
+  ["two-usuals", "Had the regular sandwich from Subway and half my usual burrito.", [{"kind":"copy","id":"w7","factor":1},{"kind":"copy","id":"w4","factor":0.5}]],
+  ["replacement", "My usual Chipotle order.", [{"kind":"clarify"}]],
+  ["previous", "I finished everything left in that older batch of buffalo chicken, not the new one.", [{"kind":"remaining","index":4,"factor":1}]],
+  ["latest", "I polished off the new buffalo chicken.", [{"kind":"clarify"}]],
+  ["fraction-left", "I ate a quarter of what's left of the turkey chili.", [{"kind":"remaining","index":3,"factor":0.25}]],
+  ["fraction-total", "I ate a quarter of the full original turkey chili batch.", [{"kind":"portion","index":3,"fraction":0.25}]],
+  ["ignore", "My friend finished the rest of that chili. I didn't eat any. Don't log anything or change the batch.", []],
+  ["ask-after", "Log my usual Subway sandwich and tell me today's calorie total after that.", [{"kind":"copy","id":"w7","factor":1},{"kind":"query","day":"today"}]],
+  ["ask-only", "Don't add any food, just tell me yesterday's protein total.", [{"kind":"query","day":"yesterday"}]]
+]
