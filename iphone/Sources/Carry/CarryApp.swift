@@ -1,14 +1,6 @@
 import AppIntents
 import SwiftUI
 
-extension Color {
-  static let paper = Color(red: 1, green: 0.988, blue: 0.957)
-  static let ink = Color(red: 0.16, green: 0.15, blue: 0.12)
-  static let pencil = Color(red: 0.16, green: 0.33, blue: 0.8)
-  static let rust = Color(red: 0.75, green: 0.3, blue: 0.18)
-  static let rule = Color(red: 0.83, green: 0.86, blue: 0.88)
-  static let muted = Color(red: 0.43, green: 0.42, blue: 0.39)
-}
 func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
   items.reduce(0) { $0 + (protein ? $1.protein : $1.calories) }
 }
@@ -22,7 +14,7 @@ func sum(_ items: [Entry], _ protein: Bool = false) -> Double {
     CarryShortcuts.updateAppShortcutParameters()
   }
   var body: some Scene {
-    WindowGroup { Notebook().environment(diary).font(.gramBody).preferredColorScheme(.light) }
+    WindowGroup { Notebook().environment(diary).font(.gramBody) }
   }
 }
 struct Columns: View {
@@ -52,10 +44,12 @@ struct Labels: View {
 struct Notebook: View {
   @State private var showShortcuts = false
   @State private var showSettings = false
+  @AppStorage("appearance") private var appearance = Appearance.system
   @AppStorage("sawIntroduction") private var sawIntro = false
   @State private var replay = false
   private var welcoming: Bool { !d.api.demo && (!sawIntro || replay) }
   @Environment(Diary.self) private var d
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.scenePhase) var phase
   var body: some View {
     @Bindable var d = d
@@ -85,11 +79,11 @@ struct Notebook: View {
             .scale.combined(with: .opacity))
       }
       if d.stage != .idle {
-        Color.ink.opacity(0.23).ignoresSafeArea()
+        Color.panelShade.ignoresSafeArea()
         VoicePanel().transition(.move(edge: .bottom))
       }
       if let entry = d.edit {
-        Color.ink.opacity(0.24).ignoresSafeArea()
+        Color.panelShade.ignoresSafeArea()
         Editor(entry: entry).id(entry.id).transition(.move(edge: .bottom))
       }
       if welcoming {
@@ -105,12 +99,15 @@ struct Notebook: View {
       .animation(.easeOut(duration: 0.25), value: d.stage).animation(
         .easeOut(duration: 0.22), value: d.edit?.id
       )
-      .sheet(isPresented: $d.showingBook) { RecipeBook().preferredColorScheme(.light) }
+      .preferredColorScheme(appearance.colorScheme)
+      .sheet(isPresented: $d.showingBook) { RecipeBook() }
       .sheet(isPresented: $showSettings) {
-        Preferences {
+        Preferences(appearance: $appearance) {
           showSettings = false
           replay = true
         }
+        // A presented sheet can keep the old override when the preference returns to nil.
+        .preferredColorScheme(colorScheme)
       }
       .sensoryFeedback(.success, trigger: d.freshEntries) { _, ids in !ids.isEmpty }
       .animation(.spring(duration: 0.35), value: d.confirmation)
@@ -238,7 +235,7 @@ struct Notebook: View {
                   )
                   .background {
                     if d.freshEntries.contains(row.id) {
-                      Color.yellow.opacity(0.23).padding(.vertical, 4).rotationEffect(
+                      Color.highlighter.opacity(0.23).padding(.vertical, 4).rotationEffect(
                         .degrees(-0.4))
                     }
                   }
@@ -321,7 +318,7 @@ struct Notebook: View {
         Task { await d.begin() }
       } label: {
         NotebookLabel(title: "Dictate", mark: .mic).font(.gramAction).lineLimit(1)
-          .minimumScaleFactor(0.78).foregroundStyle(.white)
+          .minimumScaleFactor(0.78).foregroundStyle(Color.paper)
           .frame(maxWidth: .infinity).frame(height: 56)
           .background(Color.pencil, in: Capsule())
           .shadow(color: Color.pencil.opacity(0.22), radius: 0, y: 4)

@@ -61,6 +61,7 @@ From `backend/`, run `cargo test --release --locked --bin api` for offline voice
 ## Onboarding and diagnostics
 
 The opening scene plays once, and the gear next to Gram opens Settings → Replay the introduction.
+Settings → Appearance defaults to System, so Carry follows your iPhone's light or dark mode. Choose Light or Dark to keep that appearance in Carry, even when the phone switches. The choice stays on this iPhone.
 Settings also controls the draft refresh interval, private diagnostics, audio, connection checks, and log deletion.
 The latest 80 local activity lines include operation names, short session identifiers, response codes and timings, without meal text or audio.
 

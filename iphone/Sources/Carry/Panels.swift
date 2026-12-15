@@ -5,11 +5,9 @@ struct Action: View {
   let perform: () -> Void
   var body: some View {
     Button(action: perform) {
-      Text(title).font(.gramAction).multilineTextAlignment(.center).foregroundStyle(.white).padding(
-        .horizontal, 16
-      ).padding(.vertical, 10).frame(maxWidth: .infinity).frame(
-        minHeight: 53
-      ).background(Color.pencil, in: Capsule())
+      Text(title).font(.gramAction).multilineTextAlignment(.center).foregroundStyle(Color.paper)
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 53).background(Color.pencil, in: Capsule())
     }
   }
 }

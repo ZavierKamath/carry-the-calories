@@ -41,7 +41,7 @@ struct ReviewTotal: View {
       }
       .font(.custom("CarryGramSoft-Bold", size: 22, relativeTo: .title3)).monospacedDigit()
       .background {
-        Color.yellow.opacity(0.27).padding(.horizontal, -7).rotationEffect(.degrees(-0.8))
+        Color.highlighter.opacity(0.27).padding(.horizontal, -7).rotationEffect(.degrees(-0.8))
       }
     }
     .lineLimit(1).minimumScaleFactor(0.7).frame(height: 54)
@@ -126,7 +126,7 @@ struct ReviewRow: View {
       }
       .monospacedDigit().frame(width: protein ? 72 : 66, height: 44)
       .foregroundStyle(active ? color : Color.ink.opacity(0.76)).tint(color)
-      .background(active ? Color.yellow.opacity(0.18) : .clear)
+      .background(active ? Color.highlighter.opacity(0.18) : .clear)
       .overlay(alignment: .bottom) { if active { color.frame(height: 2) } }
       .contentShape(Rectangle()).onTapGesture { typing.wrappedValue = field }
     }

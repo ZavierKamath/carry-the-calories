@@ -17,6 +17,9 @@ struct Gram: View {
         // Cover just the eyes in the 460 × 400 illustration, leaving the cheeks intact.
         Canvas { ctx, size in
           ctx.scaleBy(x: size.width / 460, y: size.height / 400)
+          // Match the artwork, not the notebook's changing ink and paper colors.
+          let outline = GraphicsContext.Shading.color(Color(red: 0.19, green: 0.17, blue: 0.15))
+          let blue = GraphicsContext.Shading.color(Color(red: 0.2, green: 0.36, blue: 0.76))
           for eye in [CGPoint(x: 195, y: 195), CGPoint(x: 278, y: 205)] {
             if smiling || ((wink || corrected) && eye.x < 220) {
               ctx.fill(
@@ -26,10 +29,9 @@ struct Gram: View {
               lid.move(to: CGPoint(x: eye.x - 10, y: eye.y + 3))
               lid.addQuadCurve(
                 to: CGPoint(x: eye.x + 10, y: eye.y + 4), control: CGPoint(x: eye.x, y: eye.y - 10))
-              ctx.stroke(lid, with: .color(.ink), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+              ctx.stroke(lid, with: outline, style: StrokeStyle(lineWidth: 8, lineCap: .round))
             }
           }
-          let dark = GraphicsContext.Shading.color(.ink)
           let stroke = StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round)
           switch role {
           case .listening:
@@ -38,13 +40,13 @@ struct Gram: View {
             band.addCurve(
               to: CGPoint(x: 388, y: 202), control1: CGPoint(x: 123, y: 3),
               control2: CGPoint(x: 386, y: 13))
-            ctx.stroke(band, with: dark, style: stroke)
+            ctx.stroke(band, with: outline, style: stroke)
             for point in [CGPoint(x: 101, y: 153), CGPoint(x: 354, y: 174)] {
               let pad = Path(
                 roundedRect: CGRect(origin: point, size: CGSize(width: 55, height: 90)),
                 cornerRadius: 24)
-              ctx.fill(pad, with: .color(.pencil))
-              ctx.stroke(pad, with: dark, style: stroke)
+              ctx.fill(pad, with: blue)
+              ctx.stroke(pad, with: outline, style: stroke)
             }
           case .review:
             var glasses = Path()
@@ -58,7 +60,7 @@ struct Gram: View {
               glasses.move(to: a)
               glasses.addLine(to: b)
             }
-            ctx.stroke(glasses, with: .color(.pencil), style: stroke)
+            ctx.stroke(glasses, with: blue, style: stroke)
           case .chef:
             // Cover the blue plus in Gram.png before drawing the wider crown.
             ctx.fill(Path(CGRect(x: 364, y: 76, width: 56, height: 56)), with: .color(.paper))
@@ -79,12 +81,12 @@ struct Gram: View {
               to: CGPoint(x: 154, y: 149), control1: CGPoint(x: 324, y: 143),
               control2: CGPoint(x: 215, y: 128))
             hat.closeSubpath()
-            ctx.fill(hat, with: .color(.paper))
+            ctx.fill(hat, with: .color(Color(red: 1, green: 0.988, blue: 0.957)))
             hat.move(to: CGPoint(x: 154, y: 112))
             hat.addCurve(
               to: CGPoint(x: 388, y: 135), control1: CGPoint(x: 215, y: 91),
               control2: CGPoint(x: 328, y: 106))
-            ctx.stroke(hat, with: dark, style: stroke)
+            ctx.stroke(hat, with: outline, style: stroke)
           case .idle: break
           }
         }

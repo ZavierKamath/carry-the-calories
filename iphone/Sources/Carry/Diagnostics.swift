@@ -106,6 +106,7 @@ struct LogControls: View {
 }
 
 struct Preferences: View {
+  @Binding var appearance: Appearance
   @Environment(Diary.self) private var d
   @AppStorage("debugHistory") private var history = ""
   @AppStorage("previewInterval") private var interval: Double = 1.5
@@ -124,6 +125,11 @@ struct Preferences: View {
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
         }
         Section {
+          Picker("Appearance", selection: $appearance) {
+            Label("System", systemImage: "circle.lefthalf.filled").tag(Appearance.system)
+            Label("Light", systemImage: "sun.max").tag(Appearance.light)
+            Label("Dark", systemImage: "moon").tag(Appearance.dark)
+          }.pickerStyle(.menu)
           Button(action: replay) { NotebookLabel(title: "Replay the introduction", mark: .replay) }
           LabeledContent("Day starts", value: "4:00 AM")
         }
@@ -185,6 +191,6 @@ struct Preferences: View {
       }.scrollContentBackground(.hidden).background(Color.paper).navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-    }.tint(.pencil).preferredColorScheme(.light)
+    }.tint(.pencil)
   }
 }

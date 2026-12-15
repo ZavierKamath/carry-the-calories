@@ -79,7 +79,7 @@ struct Welcome: View {
             with: .color(.rust.opacity(0.22)))
         }
       }.ignoresSafeArea()
-    }.foregroundStyle(Color.ink).tint(.pencil).buttonStyle(.plain).preferredColorScheme(.light)
+    }.foregroundStyle(Color.ink).tint(.pencil).buttonStyle(.plain)
       .sensoryFeedback(.selection, trigger: page)
   }
 }
