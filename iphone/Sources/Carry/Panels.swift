@@ -15,11 +15,22 @@ struct Action: View {
 }
 struct PanelTitle: View {
   var name: String
+  var notebook = false
+  var corrected = false
   var close: () -> Void
   var body: some View {
     HStack {
-      Text(name).font(.pantry(32)).minimumScaleFactor(0.8).lineLimit(1)
-      Spacer()
+      if notebook {
+        PencilLine(role: .review, corrected: corrected, compactReview: true)
+          .frame(height: 58)
+          .overlay(alignment: .leading) {
+            Text(name).font(.pantry(26)).minimumScaleFactor(0.6).lineLimit(1)
+              .padding(.trailing, 66).padding(.bottom, 8)
+          }
+      } else {
+        Text(name).font(.pantry(32)).minimumScaleFactor(0.8).lineLimit(1)
+        Spacer()
+      }
       Button(action: close) {
         NotebookIcon(mark: .close, size: 18).frame(width: 44, height: 44)
           .background(
@@ -136,7 +147,8 @@ private struct VoiceActions: View {
     if let id = review.id {
       Action(title: d.saving ? "Saving…" : review.destructive ? "Save changes…" : "Save changes") {
         if review.destructive { confirm = true } else { Task { await d.applyVoice(id: id) } }
-      }.confirmationDialog("Save these changes?", isPresented: $confirm, titleVisibility: .visible) {
+      }.confirmationDialog("Save these changes?", isPresented: $confirm, titleVisibility: .visible)
+      {
         Button("Save changes", role: .destructive) {
           Task { await d.applyVoice(id: id, confirmed: true) }
         }
@@ -145,7 +157,9 @@ private struct VoiceActions: View {
         Text("Check the entries and dates before saving the whole change.")
       }
     }
-    Button { d.followUp() } label: {
+    Button {
+      d.followUp()
+    } label: {
       Label(review.question == nil ? "Follow up" : "Reply", systemImage: "mic")
         .font(.gramAction).foregroundStyle(Color.pencil).frame(minHeight: 44)
     }
@@ -186,8 +200,8 @@ struct VoicePanel: View {
   var saveTitle: String {
     if d.saving { return "Saving…" }
     if d.draft.isEmpty { return "Save recipe" }
-    let action = d.batch == nil ? "Add to note" : "Save recipe & log"
-    return "\(action) · \(number(sum(d.draft))) kcal"
+    if d.batch == nil { return "Add to note" }
+    return "Save recipe & log · \(number(sum(d.draft))) kcal"
   }
   var title: String {
     switch d.stage {
@@ -206,8 +220,9 @@ struct VoicePanel: View {
   }
   var body: some View {
     @Bindable var d = d
+    let notebook = d.stage == .review && d.voice == nil && d.batch == nil
     VStack(spacing: 10) {
-      PanelTitle(name: title) {
+      PanelTitle(name: title, notebook: notebook && typing == nil, corrected: correction != nil) {
         d.dismiss()
         d.notice = nil
       }
@@ -226,16 +241,18 @@ struct VoicePanel: View {
       } else if d.stage != .review {
         Text(
           d.text.isEmpty
-            ? (d.followingUp ? "Tell me what to change…" : d.recipeMode
-              ? "Name your dish and its ingredients, or tell me what changed…"
-              : "Tell me what you ate, ask a question or change an entry…") : d.text
+            ? (d.followingUp
+              ? "Tell me what to change…"
+              : d.recipeMode
+                ? "Name your dish and its ingredients, or tell me what changed…"
+                : "Tell me what you ate, ask a question or change an entry…") : d.text
         ).font(.gram(22))
           .lineLimit(4).truncationMode(.head).frame(
             maxWidth: .infinity, minHeight: 64, alignment: .leading)
         PencilLine(transcript: d.text, checking: d.stage == .checking, role: .listening)
           .frame(height: 90)
-      } else if typing == nil {
-        PencilLine(role: d.batch == nil ? .review : .chef, corrected: correction != nil)
+      } else if typing == nil && !notebook {
+        PencilLine(role: .chef, corrected: correction != nil)
           .frame(height: 82)
       }
       if d.stage == .review, typing == nil, let batch = d.batch {
@@ -258,7 +275,10 @@ struct VoicePanel: View {
       }
       if !d.draft.isEmpty, !d.followingUp {
         let review = d.stage == .review
+        let rowHeight: CGFloat = notebook ? 51 : review ? 63 : 40
+        let visibleRows = typing != nil || d.batch != nil ? 2 : review ? 5 : 3
         VStack(spacing: 0) {
+          if notebook { Labels() }
           ScrollViewReader { proxy in
             ScrollView {
               VStack(spacing: 0) {
@@ -278,9 +298,7 @@ struct VoicePanel: View {
               }
             }
             .frame(
-              height: min(
-                review ? (typing != nil ? 126 : d.batch == nil ? 252 : 126) : 120,
-                CGFloat(d.draft.count) * (review ? 63 : 40))
+              maxHeight: rowHeight * CGFloat(min(visibleRows, d.draft.count))
             )
             .onChange(of: typing) { _, field in
               if let field { proxy.scrollTo(field.id, anchor: .center) } else { invalid = false }
@@ -289,6 +307,7 @@ struct VoicePanel: View {
               if !review { proxy.scrollTo(d.draft.last?.id, anchor: .bottom) }
             }
           }
+          if notebook { ReviewTotal(entries: d.draft) }
         }
       }
       if d.stage != .followUp, let notice = d.notice {
@@ -305,11 +324,11 @@ struct VoicePanel: View {
             Text("Enter a positive number or zero.").font(.gramNote).foregroundStyle(Color.rust)
           } else if let correction {
             Text(correction).font(.gramLabel).lineLimit(2).foregroundStyle(Color.pencil)
-          } else if d.batch == nil {
-            Text("\(number(sum(d.draft, true)))g protein · Tap a name or number to edit").font(
-              .gramNote
-            )
-            .foregroundStyle(Color.muted)
+          } else if notebook && typing == nil {
+            HStack(spacing: 5) {
+              NotebookIcon(mark: .pencil, size: 16)
+              Text("Tap a number to edit").font(.gramNote)
+            }.foregroundStyle(Color.muted)
           }
           Action(title: saveTitle) {
             typing = nil

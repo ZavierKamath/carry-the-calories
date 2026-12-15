@@ -110,10 +110,11 @@ struct PencilLine: View {
   var role: GramRole = .idle
   var corrected = false
   var hideGram = false
+  var compactReview = false
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var working = false
   @State private var writing = false
-  private var width: CGFloat { role == .review ? 86 : 100 }
+  private var width: CGFloat { compactReview ? 66 : role == .review ? 86 : 100 }
   private var words: [Substring] {
     Array((transcript ?? "").split(whereSeparator: \.isWhitespace).suffix(12))
   }
@@ -136,7 +137,7 @@ struct PencilLine: View {
           }
         } else {
           p.addQuadCurve(to: CGPoint(x: end + 1, y: y), control: CGPoint(x: end * 0.45, y: y - 5))
-          if saved || corrected {
+          if saved || (corrected && !compactReview) {
             p.move(to: CGPoint(x: end - 44, y: y - 16))
             p.addLine(to: CGPoint(x: end - 36, y: y - 8))
             p.addQuadCurve(
