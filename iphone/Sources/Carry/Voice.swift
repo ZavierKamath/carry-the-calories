@@ -42,6 +42,22 @@ struct Transcript: Encodable {
   }
 }
 
+// Voice entries and daily totals arrive as display strings from voice/resolve.rs.
+struct ReviewNutrition {
+  let title: String
+  let calories: String
+  let protein: String
+
+  init?(_ line: String) {
+    guard let match = line.wholeMatch(
+      of: #/(.+)(?: · |: )([0-9]+) kcal, ([0-9]+(?:\.[0-9]+)?) g protein/#
+    ) else { return nil }
+    title = String(match.1)
+    calories = String(match.2)
+    protein = String(match.3)
+  }
+}
+
 struct VoiceReview: Decodable {
   let lines: [String]
   let answer: String?

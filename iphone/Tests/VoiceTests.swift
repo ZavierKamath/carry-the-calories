@@ -38,6 +38,12 @@ import Foundation
     precondition(!review.canApply(id, confirmed: false))
     precondition(!review.canApply(UUID(), confirmed: true))
     precondition(review.canApply(id, confirmed: true))
+    let change = "Change 2026-03-07 12:00 · Chicken · 150 g · 248 kcal, 46.5 g protein\nto 2026-03-07 12:00 · Chicken · 50 g · 83 kcal, 15.5 g protein"
+    let rows = change.components(separatedBy: "\n").compactMap { ReviewNutrition($0) }
+    precondition(rows.count == 2 && rows[0].title == "Change 2026-03-07 12:00 · Chicken · 150 g")
+    precondition(rows[0].protein == "46.5" && rows[1].calories == "83")
+    precondition(ReviewNutrition("Total · 2026-03-07: 330 kcal, 0.0 g protein")?.title == "Total · 2026-03-07")
+    precondition(ReviewNutrition("Remove batch: Chicken") == nil)
     let clarify = #"{"voice":{"lines":[],"question":"Which day?","destructive":false}}"#
     guard
       case .voice(let question) = try decoder.decode(Interpretation.self, from: Data(clarify.utf8))

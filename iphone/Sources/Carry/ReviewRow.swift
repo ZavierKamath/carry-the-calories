@@ -5,6 +5,27 @@ struct ReviewField: Hashable {
   let protein: Bool
 }
 
+struct ReviewAmount<Value: View>: View {
+  let protein: Bool
+  var active = false
+  @ViewBuilder let value: () -> Value
+
+  var body: some View {
+    let color = protein ? Color.rust : Color.pencil
+    VStack(spacing: 0) {
+      value().font(.gramTotal).monospacedDigit()
+      Text(protein ? "Protein (g)" : "Calories")
+        .font(.system(size: 12, weight: .semibold, design: .rounded))
+        .allowsHitTesting(false)
+    }
+    .lineLimit(1).minimumScaleFactor(0.72)
+    .frame(maxWidth: .infinity, minHeight: 50)
+    .foregroundStyle(color).tint(color)
+    .background(color.opacity(active ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).stroke(color, lineWidth: active ? 2 : 0))
+  }
+}
+
 struct ReviewRow: View {
   @Environment(Diary.self) private var d
   let row: Entry
@@ -35,8 +56,7 @@ struct ReviewRow: View {
     let active = typing.wrappedValue == field
     let value = protein ? row.protein : row.calories
     let unit = protein ? "g" : " kcal"
-    let color = protein ? Color.rust : Color.pencil
-    return HStack(spacing: 1) {
+    return ReviewAmount(protein: protein, active: active) {
       TextField(
         number(value),
         text: Binding(
@@ -57,7 +77,7 @@ struct ReviewRow: View {
               ? nil : "\(row.name) · \(number(original)) → \(number(amount))\(unit)"
           })
       )
-      .focused(typing, equals: field).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+      .focused(typing, equals: field).keyboardType(.decimalPad).multilineTextAlignment(.center)
       .accessibilityLabel(row.name + (protein ? " protein in grams" : " calories"))
       .onChange(of: active) { _, focused in
         if focused {
@@ -66,9 +86,8 @@ struct ReviewRow: View {
           invalid = false
         }
       }
-      if protein { Text("g") }
-    }.monospacedDigit().frame(width: protein ? 72 : 66).frame(height: 44)
-      .foregroundStyle(color).background(active ? Color.yellow.opacity(0.18) : .clear)
-      .overlay(alignment: .bottom) { color.opacity(0.65).frame(height: active ? 2 : 0.7) }
+    }
+    .frame(width: 78).contentShape(Rectangle())
+    .onTapGesture { typing.wrappedValue = field }
   }
 }

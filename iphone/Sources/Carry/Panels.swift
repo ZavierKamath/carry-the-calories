@@ -96,7 +96,20 @@ private struct VoiceChanges: View {
     VStack(alignment: .leading, spacing: 12) {
       if let answer = review.answer { Text(answer).font(.gramField) }
       ForEach(review.lines.indices, id: \.self) { index in
-        Text(review.lines[index]).monospacedDigit()
+        let lines = review.lines[index].components(separatedBy: "\n")
+        ForEach(lines.indices, id: \.self) { part in
+          if let item = ReviewNutrition(lines[part]) {
+            VStack(alignment: .leading, spacing: 5) {
+              Text(item.title)
+              HStack(spacing: 8) {
+                ReviewAmount(protein: false) { Text(item.calories) }
+                ReviewAmount(protein: true) { Text(item.protein) }
+              }
+            }
+          } else {
+            Text(lines[part]).monospacedDigit()
+          }
+        }
         Divider()
       }
       if let question = review.question {
@@ -246,7 +259,6 @@ struct VoicePanel: View {
       if !d.draft.isEmpty, !d.followingUp {
         let review = d.stage == .review
         VStack(spacing: 0) {
-          if review { Labels() }
           ScrollViewReader { proxy in
             ScrollView {
               VStack(spacing: 0) {
