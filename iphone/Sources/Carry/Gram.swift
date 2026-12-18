@@ -5,6 +5,7 @@ enum GramRole { case idle, chef, listening, review }
 struct Gram: View {
   private static let illustration = UIImage(data: Local.gram)!
   var smiling = false
+  var saved = false
   var role: GramRole = .idle
   var corrected = false
   @Environment(\.accessibilityReduceMotion) private var still
@@ -21,7 +22,7 @@ struct Gram: View {
           let outline = GraphicsContext.Shading.color(Color(red: 0.19, green: 0.17, blue: 0.15))
           let blue = GraphicsContext.Shading.color(Color(red: 0.2, green: 0.36, blue: 0.76))
           for eye in [CGPoint(x: 195, y: 195), CGPoint(x: 278, y: 205)] {
-            if smiling || ((wink || corrected) && eye.x < 220) {
+            if smiling || saved || ((wink || corrected) && eye.x < 220) {
               ctx.fill(
                 Path(ellipseIn: CGRect(x: eye.x - 13, y: eye.y - 16, width: 26, height: 32)),
                 with: .color(Color(red: 0.94, green: 0.9, blue: 0.83)))
@@ -33,6 +34,10 @@ struct Gram: View {
             }
           }
           let stroke = StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round)
+          // Replace the artwork’s plus in place so the save check stays clear of the title.
+          if saved || role == .chef {
+            ctx.fill(Path(CGRect(x: 364, y: 76, width: 56, height: 56)), with: .color(.paper))
+          }
           switch role {
           case .listening:
             var band = Path()
@@ -62,8 +67,6 @@ struct Gram: View {
             }
             ctx.stroke(glasses, with: blue, style: stroke)
           case .chef:
-            // Cover the blue plus in Gram.png before drawing the wider crown.
-            ctx.fill(Path(CGRect(x: 364, y: 76, width: 56, height: 56)), with: .color(.paper))
             var hat = Path()
             hat.move(to: CGPoint(x: 154, y: 149))
             hat.addLine(to: CGPoint(x: 154, y: 104))
@@ -87,7 +90,14 @@ struct Gram: View {
               to: CGPoint(x: 388, y: 135), control1: CGPoint(x: 215, y: 91),
               control2: CGPoint(x: 328, y: 106))
             ctx.stroke(hat, with: outline, style: stroke)
-          case .idle: break
+          case .idle:
+            if saved {
+              var check = Path()
+              check.move(to: CGPoint(x: 365, y: 104))
+              check.addLine(to: CGPoint(x: 383, y: 122))
+              check.addQuadCurve(to: CGPoint(x: 426, y: 78), control: CGPoint(x: 403, y: 94))
+              ctx.stroke(check, with: blue, style: stroke)
+            }
           }
         }
       }
@@ -139,7 +149,7 @@ struct PencilLine: View {
           }
         } else {
           p.addQuadCurve(to: CGPoint(x: end + 1, y: y), control: CGPoint(x: end * 0.45, y: y - 5))
-          if saved || (corrected && !compactReview) {
+          if corrected && !compactReview {
             p.move(to: CGPoint(x: end - 44, y: y - 16))
             p.addLine(to: CGPoint(x: end - 36, y: y - 8))
             p.addQuadCurve(
@@ -148,7 +158,7 @@ struct PencilLine: View {
         }
         if transcript != nil { p.addLine(to: CGPoint(x: end + 2, y: y)) }
       }.stroke(Color.pencil, style: StrokeStyle(lineWidth: 2.3, lineCap: .round, lineJoin: .round))
-      Gram(smiling: saved, role: role, corrected: corrected).frame(width: width)
+      Gram(saved: saved, role: role, corrected: corrected).frame(width: width)
         .opacity(hideGram ? 0 : 1)
         .rotationEffect(.degrees(!still && corrected ? -12 : 0), anchor: nib)
         .animation(.spring(duration: 0.34), value: corrected)
