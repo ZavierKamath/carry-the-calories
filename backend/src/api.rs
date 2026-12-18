@@ -39,7 +39,7 @@ async fn list(State(db): State<PgPool>) -> Result<Json<Vec<Log>>, Error> {
     .map_err(db_error)
 }
 async fn save(State(db): State<PgPool>, Json(rows): Json<Vec<Log>>) -> Result<StatusCode, Error> {
-    voice::store::save(db, rows, None, vec![]).await
+    voice::store::save(db, rows, None, vec![], None).await
 }
 async fn remove(State(db): State<PgPool>, Path(id): Path<Uuid>) -> Result<StatusCode, Error> {
     voice::store::remove(db, id).await

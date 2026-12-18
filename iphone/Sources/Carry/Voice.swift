@@ -30,8 +30,12 @@ struct Transcript: Encodable {
   let today: String?
   let day: String?
   let timezone: String?
+  let draft: [Estimate]?
 
-  init(text: String, recipe: Bool, context: VoiceContext? = nil) {
+  init(text: String, recipe: Bool, context: VoiceContext? = nil, draft rows: [Entry]? = nil) {
+    draft = rows?.map {
+      Estimate(name: $0.name, calories: $0.calories, protein: $0.protein, grams: $0.grams)
+    }
     self.text = text
     self.recipe = recipe
     let context = recipe ? nil : context
@@ -49,9 +53,11 @@ struct ReviewNutrition {
   let protein: String
 
   init?(_ line: String) {
-    guard let match = line.wholeMatch(
-      of: #/(.+)(?: · |: )([0-9]+) kcal, ([0-9]+(?:\.[0-9]+)?) g protein/#
-    ) else { return nil }
+    guard
+      let match = line.wholeMatch(
+        of: #/(.+)(?: · |: )([0-9]+) kcal, ([0-9]+(?:\.[0-9]+)?) g protein/#
+      )
+    else { return nil }
     title = String(match.1)
     calories = String(match.2)
     protein = String(match.3)
@@ -60,6 +66,7 @@ struct ReviewNutrition {
 
 struct VoiceReview: Decodable {
   let lines: [String]
+  let additions: [Entry]?
   let answer: String?
   let question: String?
   let destructive: Bool

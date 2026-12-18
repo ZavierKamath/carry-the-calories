@@ -24,10 +24,11 @@ From `desktop/`, run `cargo test --release --locked` for the unit and API tests.
 
 ## Change the diary by voice
 
-Use the main mic on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. While you speak, Carry still previews food names and amounts. Finish checks whether the request needs your history. Ordinary meals go to the usual editable calorie and protein estimates.
+Use the main mic on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. While you speak, Carry still previews food names and amounts. Finish checks whether the request needs your history. On iPhone, new food for the selected day opens the editable notebook, even if you name several foods, give calorie or protein labels, or repeat a past meal. Tap a number to edit it or use Follow up to correct the draft. Add to note saves it and briefly offers Undo. Changes to existing records, mixed operations and other dates still get a separate review.
 
 Try these in separate recordings:
 
+- "Two 65 calorie rice cakes, a small pear and 15 calories worth of honey." Before saving, try "Actually the honey was 20 calories." Carry keeps the other draft rows, including manual edits.
 - "Same breakfast as yesterday, but skip the banana and double the eggs."
 - "Actually, that was closer to 200 grams."
 - "Move my morning coffee to yesterday and delete the extra one from lunch."
@@ -37,7 +38,7 @@ Try these in separate recordings:
 - "How much protein would I have today if I added two eggs?" A projection doesn't log the eggs.
 - "Undo my last save." This reverses one whole save, including manual changes, across devices. Check the listed dates and foods before confirming.
 
-Review changes before saving. Reply to a question or correct the request by voice or text on iPhone, or type a reply on desktop. A pending review expires after 15 minutes, a server restart, or another diary change. The server retains at most 32 pending reviews in memory per diary. Direct-save Siri actions and the dedicated recipe flow don't enable history edits.
+Review changes before saving. Reply to a question or correct the request by voice or text on iPhone, or type a reply on desktop. A history-based review, including an editable repeat of a past meal, expires after 15 minutes, a server restart, or another diary change. The server retains at most 32 pending reviews in memory per diary. Direct-save Siri actions and the dedicated recipe flow don't enable history edits.
 
 New portions saved with a recipe link count against that batch. For older batches Carry doesn't assume the whole batch is still in the fridge. Tell it how many grams were left before you ate. Shared and discarded food reduce the balance without adding calories. A saved usual is a snapshot, not a recurring entry.
 
@@ -122,7 +123,7 @@ Tap Recipes next to Add manually, long-press the mic for the recipe book, or use
 For example: “Save my buffalo chicken recipe: 600 grams of cooked chicken breast, 120 grams of light cream cheese, and 80 grams of buffalo sauce.”
 Next time, say “I made that buffalo chicken again with full-fat cream cheese instead.”
 Each batch is separate, and the latest matching batch is the default for “I had 275 of that new buffalo chicken.”
-Weights without units are grams for saved recipes.
+You can leave minor seasonings unmeasured. Carry estimates them and can ask a follow-up question about a missing main ingredient quantity. Weights without units are grams for saved recipes.
 A fraction such as 1/4 means a quarter of the entire batch.
 Enter the finished batch weight if you weighed it, otherwise Carry sums ingredient weights.
 Only eaten portions go in the diary, and the app computes them from ingredient labels rather than asking AI to guess the dish's nutrition.
@@ -195,6 +196,6 @@ It checks up to ten ingredients by weight, skipping user-provided labels and unc
 Carry only attaches links returned by search with the serving weight, calorie and protein values in the excerpt.
 This does not guarantee the product or preparation is an exact match.
 Unmatched estimates remain editable and marked Estimated.
-Ordinary foods get a separate nutrition estimate.
+Ordinary foods get a separate nutrition estimate only when calories or protein are missing. Supplied totals take precedence. Per-item labels are multiplied by the quantity. An iPhone follow-up on an unsaved meal sends the current draft and reply to the interpreter instead of estimating the whole meal again.
 Review estimates before saving, especially for unspecified serving sizes.
 The app caches the last synced diary for offline viewing; saves require the backend.

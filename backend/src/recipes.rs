@@ -212,6 +212,7 @@ async fn research(client: &Client, recipe: &mut Recipe, mut indices: Vec<usize>)
 }
 #[derive(Deserialize)]
 pub struct Commit {
+    review_id: Option<Uuid>,
     batch: Option<Recipe>,
     rows: Vec<Log>,
     #[serde(default)]
@@ -219,9 +220,17 @@ pub struct Commit {
 }
 pub async fn commit(
     State(db): State<PgPool>,
+    Extension(reviews): Extension<voice::store::Reviews>,
     Json(input): Json<Commit>,
 ) -> Result<StatusCode, Error> {
-    voice::store::save(db, input.rows, input.batch, input.links).await
+    voice::store::save(
+        db,
+        input.rows,
+        input.batch,
+        input.links,
+        input.review_id.map(|id| (reviews, id)),
+    )
+    .await
 }
 
 #[derive(Deserialize)]
@@ -317,6 +326,7 @@ fn slot(slots: &mut [Option<Ingredient>], index: usize) -> Result<&mut Option<In
 #[derive(Deserialize)]
 pub struct Transcript {
     text: String,
+    draft: Option<Vec<ai::Entry>>,
     #[serde(default)]
     recipe: bool,
     #[serde(default)]
@@ -339,8 +349,21 @@ enum Action {
         name: String,
         amount: Option<f64>,
         unit: Option<String>,
+        #[serde(flatten)]
+        values: ai::LabelValues,
     },
-    Clarify,
+    Clarify {
+        question: Option<String>,
+    },
+    Correct {
+        index: usize,
+        calories: Option<f64>,
+        protein: Option<f64>,
+        grams: Option<f64>,
+    },
+    Remove {
+        index: usize,
+    },
     History {
         #[serde(default)]
         dates: Vec<chrono::NaiveDate>,
@@ -354,7 +377,18 @@ struct Portion {
     fraction: Option<f64>,
 }
 #[derive(Serialize)]
+struct EditRow {
+    index: usize,
+    remove: bool,
+    calories: Option<f64>,
+    protein: Option<f64>,
+    grams: Option<f64>,
+}
+
+#[derive(Serialize, Default)]
 pub struct Draft {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    edits: Vec<EditRow>,
     batch: Option<Recipe>,
     foods: Vec<ai::Entry>,
     portions: Vec<Portion>,
@@ -379,7 +413,13 @@ pub async fn interpret(
         .collect();
     let smart = input.voice && !input.recipe;
     let mut data = json!({"catalog":catalog,"recipe_mode":input.recipe,"transcript":input.text});
-    let prompt = if smart {
+    let prompt = if let Some(rows) = &input.draft {
+        if !smart || rows.is_empty() || rows.len() > 64 {
+            return Err(UNCLEAR);
+        }
+        data["draft"] = json!(rows);
+        concat!(include_str!("interpret.txt"), include_str!("correct.txt"))
+    } else if smart {
         data["today"] = json!(input.calendar.today);
         data["selected_day"] = json!(input.calendar.day);
         concat!(
@@ -390,7 +430,16 @@ pub async fn interpret(
         include_str!("interpret.txt")
     };
     let plan: Vec<Action> = client.ask(TERRA, "low", prompt, &data.to_string()).await?;
-    if smart {
+    if let [Action::Clarify { question: Some(q) }] = plan.as_slice()
+        && !q.trim().is_empty()
+        && q.len() <= 512
+    {
+        return Ok(Json(Draft {
+            voice: Some(voice::Review::ask(q)),
+            ..Default::default()
+        }));
+    }
+    if smart && input.draft.is_none() {
         let history = plan.iter().find_map(|s| match s {
             Action::History { dates, search } => Some((dates.as_slice(), search.as_deref())),
             _ => None,
@@ -407,10 +456,8 @@ pub async fn interpret(
             )
             .await?;
             return Ok(Json(Draft {
-                batch: None,
-                foods: vec![],
-                portions: vec![],
                 voice: Some(review),
+                ..Default::default()
             }));
         }
     }
@@ -421,15 +468,42 @@ pub async fn interpret(
         book.get(index.checked_sub(1).ok_or(UNCLEAR)?)
             .ok_or(UNCLEAR)
     };
+    let mut edits = vec![];
     let mut prepare = None;
     let mut ordinary = vec![];
     let mut portions = vec![];
     for step in plan {
         match step {
-            Action::Make { base } if prepare.is_none() => {
+            Action::Make { base } if prepare.is_none() && input.draft.is_none() => {
                 prepare = Some(base.map(lookup).transpose()?)
             }
-            Action::Food { name, amount, unit } => ordinary.push((name, amount, unit)),
+            Action::Food {
+                name,
+                amount,
+                unit,
+                values,
+            } => ordinary.push(((name, amount, unit), values)),
+            Action::Correct {
+                index,
+                calories,
+                protein,
+                grams,
+            } if calories.is_some() || protein.is_some() || grams.is_some() => {
+                edits.push(EditRow {
+                    index,
+                    remove: false,
+                    calories,
+                    protein,
+                    grams,
+                });
+            }
+            Action::Remove { index } => edits.push(EditRow {
+                index,
+                remove: true,
+                calories: None,
+                protein: None,
+                grams: None,
+            }),
             Action::Portion {
                 index,
                 grams,
@@ -443,6 +517,18 @@ pub async fn interpret(
             _ => return Err(UNCLEAR),
         }
     }
+    let mut touched = std::collections::BTreeSet::new();
+    for edit in &edits {
+        if edit.index == 0
+            || edit.index > input.draft.as_ref().map_or(0, Vec::len)
+            || !touched.insert(edit.index)
+            || edit.grams.is_some_and(|g| !weight(g))
+            || edit.calories.is_some_and(|n| !(0.0..=100000.).contains(&n))
+            || edit.protein.is_some_and(|n| !(0.0..=10000.).contains(&n))
+        {
+            return Err(INVALID);
+        }
+    }
     if input.recipe && prepare.is_none() {
         return Err(UNCLEAR);
     }
@@ -453,7 +539,7 @@ pub async fn interpret(
                 None => Ok(None),
             }
         },
-        ai::estimates(&client, ordinary, true)
+        ai::labeled(&client, ordinary)
     )?;
     let portions = portions
         .into_iter()
@@ -471,6 +557,7 @@ pub async fn interpret(
         })
         .collect::<Result<_, Error>>()?;
     Ok(Json(Draft {
+        edits,
         batch,
         foods,
         portions,

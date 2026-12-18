@@ -88,5 +88,73 @@ async fn review_apply_retry_conflict_undo() -> Result<(), Box<dyn std::error::Er
         post("voice/apply", json!({"id":id})).await?.status(),
         StatusCode::CONFLICT
     );
+    // History can supply an editable meal without granting permission to
+    // overwrite a subsequent save. Exercise the notebook's /commit path.
+    let repeat: Value = voice("Add the same buffalo chicken as yesterday to today.")
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    assert_eq!(repeat["voice"]["destructive"], false);
+    let mut rows = repeat["voice"]["additions"].clone();
+    assert_eq!(rows[0]["grams"], 300.0);
+    assert_ne!(rows[0]["id"], json!(entry));
+    rows[0]["calories"] = json!(501);
+    let commit = json!({"rows":rows,"review_id":repeat["voice"]["id"]});
+    for _ in 0..2 {
+        post("commit", commit.clone()).await?.error_for_status()?;
+    }
+    let saved: Vec<Value> = read().await?.json().await?;
+    assert_eq!(saved.len(), before.len() + 1);
+    assert!(
+        saved
+            .iter()
+            .any(|r| r["id"] == rows[0]["id"] && r["calories"] == 501.0)
+    );
+    assert_eq!(
+        post(
+            "commit",
+            json!({"rows":rows,"review_id":stale["voice"]["id"]})
+        )
+        .await?
+        .status(),
+        StatusCode::CONFLICT
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a demo API and makes billed OpenRouter calls"]
+async fn labels_and_unsaved_corrections() -> Result<(), Box<dyn std::error::Error>> {
+    let url = format!("http://{}/demo/interpret", std::env::var("CTC_BIND")?);
+    let client = reqwest::Client::new();
+    let token = std::env::var("CTC_TOKEN")?;
+    let interpret = |text: &str, draft: Value| {
+        client.post(&url).bearer_auth(&token)
+        .json(&json!({"voice":true,"today":"2026-12-13","day":"2026-12-13","timezone":"UTC","text":text,"draft":draft})).send()
+    };
+    let meal: Value = interpret(
+        "Two 65 calorie rice cakes, a small pear and 15 calories worth of honey.",
+        Value::Null,
+    )
+    .await?
+    .error_for_status()?
+    .json()
+    .await?;
+    assert!(meal["voice"].is_null());
+    let foods = meal["foods"].as_array().unwrap();
+    assert_eq!(foods.len(), 3);
+    assert!(foods.iter().any(|f| f["calories"] == 130.0));
+    assert!(foods.iter().any(|f| f["calories"] == 15.0));
+    let honey = foods.iter().position(|f| f["calories"] == 15.0).unwrap();
+    let patch: Value = interpret("Actually the honey was 20 calories.", meal["foods"].clone())
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    assert_eq!(patch["foods"], json!([]));
+    assert_eq!(patch["edits"].as_array().unwrap().len(), 1);
+    assert_eq!(patch["edits"][0]["index"], honey + 1);
+    assert_eq!(patch["edits"][0]["calories"], 20.0);
     Ok(())
 }

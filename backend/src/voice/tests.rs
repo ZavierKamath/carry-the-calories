@@ -91,6 +91,31 @@ async fn incomplete_history_never_assumes_full_batch() {
 }
 
 #[tokio::test]
+async fn only_pure_additions_to_the_selected_day_are_editable() {
+    let d = fixture();
+    let r = review(
+        &d,
+        json!([{"kind":"copy","id":1},{"kind":"food","name":"tea","calories":0,"protein":0}]),
+    )
+    .await
+    .unwrap();
+    assert!(!r.destructive && r.id.is_some());
+    let rows = r.additions.unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_ne!(rows[0].id, d.rows[0].id);
+    assert_eq!(rows[0].diary_day, Some(d.calendar.selected));
+    for steps in [
+        json!([{"kind":"copy","id":1,"day":"2026-03-07"}]),
+        json!([{"kind":"edit","id":1,"grams":150},{"kind":"copy","id":1}]),
+        json!([{"kind":"copy","id":1},{"kind":"query"}]),
+        json!([{"kind":"copy","id":1},{"kind":"remember","name":"snack","ids":[]}]),
+        json!([{"kind":"share","index":1,"grams":10},{"kind":"remaining","index":1}]),
+    ] {
+        assert!(review(&d, steps).await.unwrap().additions.is_none());
+    }
+}
+
+#[tokio::test]
 async fn only_real_changes_can_be_applied() {
     let d = fixture();
     for plan in [

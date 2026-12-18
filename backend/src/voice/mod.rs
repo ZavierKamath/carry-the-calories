@@ -98,6 +98,8 @@ impl Calendar {
 
 #[derive(Default, Serialize)]
 pub struct Review {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    additions: Option<Vec<Log>>,
     lines: Vec<String>,
     answer: Option<String>,
     question: Option<String>,
@@ -105,7 +107,7 @@ pub struct Review {
     id: Option<Uuid>,
 }
 impl Review {
-    fn ask(question: impl Into<String>) -> Self {
+    pub fn ask(question: impl Into<String>) -> Self {
         Self {
             question: Some(question.into()),
             ..Default::default()

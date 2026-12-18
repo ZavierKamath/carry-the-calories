@@ -184,6 +184,7 @@ pub async fn save(
     rows: Vec<Log>,
     recipe: Option<Recipe>,
     links: Vec<Link>,
+    review: Option<(Reviews, Uuid)>,
 ) -> Result<StatusCode, Error> {
     if rows.is_empty() && recipe.is_none() {
         return Err(INVALID);
@@ -191,11 +192,40 @@ pub async fn save(
     validate(&rows)?;
     let (mut tx, journal) = lock(&db).await?;
     let mut memory = journal.memory.clone();
+    let mut revision = Uuid::new_v4();
+    if let Some((reviews, id)) = review {
+        if journal.revision == id && !id.is_nil() {
+            return Ok(StatusCode::NO_CONTENT);
+        }
+        let ticket = reviews.lookup(id, journal.revision)?;
+        revision = id;
+        // Never reapply the staged rows over the user's edits. Keep recipe
+        // associations for untouched copies and portions, including after a reply.
+        for row in &rows {
+            if let Some(batch) = ticket.change.memory.links.get(&row.id)
+                && ticket.change.rows.iter().any(|r| {
+                    r.id == row.id
+                        && r.grams == row.grams
+                        && r.name == row.name
+                        && r.calories == row.calories
+                        && r.protein == row.protein
+                })
+            {
+                memory.links.insert(row.id, *batch);
+            }
+        }
+    }
     if let Some(batch) = &recipe {
         memory.shared.entry(batch.id).or_insert(0.);
     }
     if !rows.is_empty() {
         memory.last = rows.iter().map(|r| r.id).collect();
+        // A manual conversion to a counted serving no longer has a batch weight.
+        for row in &rows {
+            if row.grams.is_none_or(|g| g <= 0.) {
+                memory.links.remove(&row.id);
+            }
+        }
     }
     if !links.is_empty() {
         let ids: Vec<_> = links.iter().map(|l| l.batch_id).collect();
@@ -226,7 +256,7 @@ pub async fn save(
             memory,
             ..Default::default()
         },
-        Uuid::new_v4(),
+        revision,
         false,
         true,
     )
@@ -295,6 +325,19 @@ struct Ticket {
     created: Instant,
 }
 impl Reviews {
+    fn lookup(&self, id: Uuid, revision: Uuid) -> Result<Ticket, Error> {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|t| {
+                t.id == id
+                    && t.revision == revision
+                    && t.created.elapsed() < Duration::from_secs(900)
+            })
+            .cloned()
+            .ok_or(STALE)
+    }
     pub fn stage(&self, revision: Uuid, change: Change, undo: bool) -> Result<Uuid, Error> {
         validate(&change.rows)?;
         if change.remove.len() + change.rows.len() > 64 {
@@ -328,17 +371,6 @@ pub async fn apply(
     if journal.revision == input.id && !input.id.is_nil() {
         return Ok(StatusCode::NO_CONTENT);
     }
-    let ticket = reviews
-        .0
-        .lock()
-        .unwrap()
-        .iter()
-        .find(|t| {
-            t.id == input.id
-                && t.revision == journal.revision
-                && t.created.elapsed() < Duration::from_secs(900)
-        })
-        .cloned()
-        .ok_or(STALE)?;
+    let ticket = reviews.lookup(input.id, journal.revision)?;
     write(tx, journal, ticket.change, input.id, ticket.undo, false).await
 }

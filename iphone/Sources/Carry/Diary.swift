@@ -55,7 +55,7 @@ struct API {
     }
     return data
   }
-  func all() async throws -> [Entry] {
+  private func diaryDecoder() -> JSONDecoder {
     let decoder = JSONDecoder()
     let formatter = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
     let seconds = Date.ISO8601FormatStyle()
@@ -66,9 +66,14 @@ struct API {
       }
       return value
     }
-    return try decoder.decode([Entry].self, from: await request(logs))
+    return decoder
   }
-  func save(_ rows: [Entry], batch: Recipe? = nil, portions: [UUID: Portion] = [:]) async throws {
+  func all() async throws -> [Entry] {
+    return try diaryDecoder().decode([Entry].self, from: await request(logs))
+  }
+  func save(
+    _ rows: [Entry], batch: Recipe? = nil, portions: [UUID: Portion] = [:], reviewID: UUID? = nil
+  ) async throws {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, e in
       let f = ISO8601DateFormatter()
@@ -76,7 +81,8 @@ struct API {
       var c = e.singleValueContainer()
       try c.encode(f.string(from: date))
     }
-    let body = try encoder.encode(Commit(rows: rows, batch: batch, portions: portions))
+    let body = try encoder.encode(
+      Commit(rows: rows, batch: batch, portions: portions, reviewID: reviewID))
     _ = try await request(prefix + "/commit", method: "POST", body: body)
   }
   func editRecipe(before: Recipe, after: Recipe) async throws {
@@ -91,11 +97,14 @@ struct API {
   func recipes() async throws -> [Recipe] {
     try JSONDecoder().decode([Recipe].self, from: await request(prefix + "/recipes"))
   }
-  func interpret(_ text: String, recipe: Bool = false, context: VoiceContext? = nil) async throws
+  func interpret(
+    _ text: String, recipe: Bool = false, context: VoiceContext? = nil, draft: [Entry]? = nil
+  ) async throws
     -> Interpretation
   {
-    let body = try JSONEncoder().encode(Transcript(text: text, recipe: recipe, context: context))
-    return try JSONDecoder().decode(
+    let body = try JSONEncoder().encode(
+      Transcript(text: text, recipe: recipe, context: context, draft: draft))
+    return try diaryDecoder().decode(
       Interpretation.self, from: await request(prefix + "/interpret", method: "POST", body: body))
   }
   func applyVoice(_ id: UUID) async throws {
@@ -135,6 +144,7 @@ enum DictationSource { case mainMic, recipe }
   private(set) var voice: VoiceReview?
   private(set) var context: VoiceContext?
   private var original: String?
+  private var reviewID: UUID?
   var followingUp: Bool { original != nil }
   var showingBook = false
   var freshEntries: [UUID] = []
@@ -231,7 +241,9 @@ enum DictationSource { case mainMic, recipe }
     }
   }
   func applyVoice(id: UUID, confirmed: Bool = false) async {
-    guard !saving, stage == .review, voice?.canApply(id, confirmed: confirmed) == true else { return }
+    guard !saving, stage == .review, voice?.canApply(id, confirmed: confirmed) == true else {
+      return
+    }
     saving = true
     // A timeout can happen after the server has already changed these rows.
     undoable = []
@@ -254,10 +266,11 @@ enum DictationSource { case mainMic, recipe }
   }
   func commitDraft() async {
     guard stage == .review, voice == nil else { return }
-    await commit(draft, recipe: batch, portions: linked)
+    await commit(draft, recipe: batch, portions: linked, reviewID: reviewID)
   }
   func commit(
-    _ items: [Entry], delete: Bool = false, recipe: Recipe? = nil, portions: [UUID: Portion] = [:]
+    _ items: [Entry], delete: Bool = false, recipe: Recipe? = nil, portions: [UUID: Portion] = [:],
+    reviewID: UUID? = nil
   ) async {
     guard !saving, voice == nil, !items.isEmpty || recipe != nil else { return }
     saving = true
@@ -266,7 +279,7 @@ enum DictationSource { case mainMic, recipe }
       if delete {
         try await api.remove(items[0])
       } else {
-        try await api.save(items, batch: recipe, portions: portions)
+        try await api.save(items, batch: recipe, portions: portions, reviewID: reviewID)
       }
       if !items.isEmpty {
         await loadCache()
@@ -306,7 +319,9 @@ enum DictationSource { case mainMic, recipe }
       draft[i][keyPath: field] != value
     else { return }
     linked[id] = nil
+    let previous = draft[i]
     draft[i][keyPath: field] = value
+    draft[i] = draft[i].edited(from: previous)
   }
   func celebrate(_ ids: [UUID]) {
     guard !ids.isEmpty else { return }
@@ -331,11 +346,13 @@ enum DictationSource { case mainMic, recipe }
   }
   func applyEdit(_ item: Entry, delete: Bool) async {
     if stage == .review, let i = draft.firstIndex(where: { $0.id == item.id }) {
+      let item = item.edited(from: draft[i])
       if delete || item != draft[i] { linked[item.id] = nil }
       if delete { draft.remove(at: i) } else { draft[i] = item }
       edit = nil
     } else {
-      await commit([item], delete: delete)
+      let edited = rows.first(where: { $0.id == item.id }).map { item.edited(from: $0) } ?? item
+      await commit([edited], delete: delete)
     }
   }
   func dismiss() {
@@ -351,6 +368,7 @@ enum DictationSource { case mainMic, recipe }
     source = .mainMic
     voice = nil
     context = nil
+    reviewID = nil
     original = nil
     batch = nil
     linked = [:]
@@ -368,7 +386,7 @@ enum DictationSource { case mainMic, recipe }
     await listen(sample: sample)
   }
   func followUp() {
-    guard stage == .review, !saving, context != nil else { return }
+    guard stage == .review, !saving, context != nil || voice?.question != nil else { return }
     original = text
     text = ""
     notice = nil
@@ -491,20 +509,41 @@ enum DictationSource { case mainMic, recipe }
         rollDay()
         context = VoiceContext(selected: day)
       }
-      let request = original.map {
-        VoiceContext.following($0, question: voice?.question, with: text)
-      } ?? text
-      let result = try await api.interpret(request, recipe: recipeMode, context: context)
+      let request =
+        original.map {
+          VoiceContext.following($0, question: voice?.question, with: text)
+        } ?? text
+      let patch = followingUp && voice == nil && batch == nil && !draft.isEmpty
+      let result = try await api.interpret(
+        patch ? text : request, recipe: recipeMode, context: context, draft: patch ? draft : nil)
       guard session == current else { return }
       switch result {
       case .voice(let review):
-        guard context != nil else { throw Problem("Unexpected response. Nothing was saved.") }
-        voice = review
-        draft = []
+        if patch { throw Problem(review.question ?? "Which food should I change?") }
+        guard context != nil || (review.question != nil && review.id == nil) else {
+          throw Problem("Unexpected response. Nothing was saved.")
+        }
+        if let additions = review.additions, !additions.isEmpty, let id = review.id,
+          !review.destructive
+        {
+          reviewID = id
+          voice = nil
+          draft = additions
+        } else {
+          reviewID = nil
+          voice = review
+          draft = []
+        }
         batch = nil
         linked = [:]
       case .meal(let meal):
-        (draft, linked) = try meal.draft(at: entryDate(on: context?.selected))
+        let time = entryDate(on: context?.selected)
+        if patch {
+          (draft, linked) = try meal.revising(draft, linked: linked, at: time)
+        } else {
+          (draft, linked) = try meal.draft(at: time)
+          reviewID = nil
+        }
         batch = meal.batch
         voice = nil
       }

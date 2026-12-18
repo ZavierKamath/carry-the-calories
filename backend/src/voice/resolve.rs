@@ -43,6 +43,8 @@ pub(super) enum Step {
         unit: Option<String>,
         calories: Option<f64>,
         protein: Option<f64>,
+        calories_each: Option<f64>,
+        protein_each: Option<f64>,
         day: Option<NaiveDate>,
         #[serde(default)]
         project: bool,
@@ -237,6 +239,19 @@ impl<'a> Draft<'a> {
     }
     fn finish(mut self, reviews: &Reviews, undo: bool) -> Result<Review, Error> {
         let c = &self.diary.calendar;
+        // Expose structured rows for the notebook only when saving them alone
+        // represents the entire request. Never flatten a mixed or cross-day plan.
+        if !undo
+            && !self.added.is_empty()
+            && self.added == self.change.rows
+            && self.change.remove.is_empty()
+            && self.change.recipe.is_none()
+            && self.review.lines.is_empty()
+            && self.queries.is_empty()
+            && self.added.iter().all(|r| c.day(r) == c.selected)
+        {
+            self.review.additions = Some(std::mem::take(&mut self.added));
+        }
         let mut days = BTreeSet::new();
         let mut last = vec![];
         for id in &self.change.remove {
@@ -343,7 +358,7 @@ impl<'a> Draft<'a> {
             self.review.destructive |= undo
                 || !self.change.remove.is_empty()
                 || self.change.recipe.is_some()
-                || self.change.rows.len() > 1;
+                || (self.change.rows.len() > 1 && self.review.additions.is_none());
             self.review.id = Some(reviews.stage(self.diary.journal.revision, self.change, undo)?);
         } else {
             self.review.answer = Some(
@@ -392,14 +407,22 @@ pub(super) async fn resolve(
                 unit,
                 calories,
                 protein,
+                calories_each,
+                protein_each,
                 ..
-            } if calories.is_none() || protein.is_none() => {
-                foods.push((name.clone(), *amount, unit.clone()))
-            }
+            } => foods.push((
+                (name.clone(), *amount, unit.clone()),
+                ai::LabelValues {
+                    calories: *calories,
+                    protein: *protein,
+                    calories_each: *calories_each,
+                    protein_each: *protein_each,
+                },
+            )),
             _ => {}
         }
     }
-    let mut estimates = ai::estimates(client, foods, true).await?.into_iter();
+    let mut estimates = ai::labeled(client, foods).await?.into_iter();
     for step in steps {
         match step {
             Step::Clarify { .. } | Step::Undo => return Err(INVALID),
@@ -495,40 +518,16 @@ pub(super) async fn resolve(
                     false,
                 )?;
             }
-            Step::Food {
-                name,
-                amount,
-                unit,
-                calories,
-                protein,
-                day,
-                project,
-            } => {
-                if name.trim().is_empty() || amount.is_some_and(|v| v <= 0.) {
-                    return Err(INVALID);
-                }
-                let estimate = if calories.is_none() || protein.is_none() {
-                    Some(estimates.next().ok_or(INVALID)?)
-                } else {
-                    None
-                };
-                let grams = if unit.as_deref() == Some("g") {
-                    amount
-                } else {
-                    estimate.as_ref().and_then(|e| e.grams)
-                };
+            Step::Food { day, project, .. } => {
+                let estimate = estimates.next().ok_or(INVALID)?;
                 let row = Log {
                     id: Uuid::new_v4(),
                     datetime: Utc::now(),
                     diary_day: None,
-                    name: ai::label((name, amount, unit)),
-                    grams,
-                    calories: calories
-                        .or_else(|| estimate.as_ref()?.calories)
-                        .ok_or(INVALID)?,
-                    protein: protein
-                        .or_else(|| estimate.as_ref()?.protein)
-                        .ok_or(INVALID)?,
+                    name: estimate.name,
+                    grams: estimate.grams,
+                    calories: estimate.calories.ok_or(INVALID)?,
+                    protein: estimate.protein.ok_or(INVALID)?,
                 };
                 draft.add(row, day, None, project)?;
             }
