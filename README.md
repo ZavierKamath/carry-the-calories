@@ -15,7 +15,9 @@ The bar keeps the last successful summary in memory until Carry's 4 a.m. day cha
 Each opening runs `carry --summary` in the background and replaces the cached result only if it changed.
 It does not keep GPUI, an audio recorder or a network connection running.
 
-The launcher and widget use `carry --compact` to open a 460 × 620 floating window on Hyprland. This keeps the graphics buffers small on scaled displays without changing your window rules. Run `carry` in a terminal for normal tiling. On NVIDIA Wayland, the installed launcher tries Vulkan first to avoid loading a second graphics stack. It retries with GPUI's usual driver selection if opening the window fails.
+The launcher and widget use `carry --compact` to open a 460 × 620 floating window on Hyprland. This keeps the graphics buffers small on scaled displays without changing your window rules. Run `carry` in a terminal for normal tiling. When all active displays use NVIDIA on Wayland, the launcher selects NVIDIA Vulkan to avoid a blank window on hybrid laptops.
+Otherwise it tries Vulkan first on NVIDIA systems and retries with GPUI's usual driver selection if opening the window fails.
+Explicit driver overrides take precedence.
 
 The desktop uses the iPhone build's `iphone.json`, Secret Service key and Tailscale API described below. It never needs database or AI credentials. Install Rust, the GPUI Linux build dependencies, `secret-tool`, FFmpeg with PulseAudio support and Superwhisper. The notebook syncs on open, focus and after saves. Click the refresh icon to sync by hand. Day boundaries follow the phone's 4 a.m. rule in the computer's local time zone.
 
