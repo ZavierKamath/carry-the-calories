@@ -1,6 +1,9 @@
 {
   "title": "Carry the Calories",
   "today": "Today",
+  "recent": "Recent logs",
+  "macros": "%1 kcal · %2 g",
+  "cached": "Can't sync. Showing saved totals.",
   "calories": "%1 kcal",
   "protein": "%1 g protein",
   "loading": "Opening your note…",

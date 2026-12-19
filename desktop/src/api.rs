@@ -12,6 +12,50 @@ struct Settings {
     host: Ipv4Addr,
 }
 
+#[derive(Serialize)]
+pub struct Summary {
+    day: Day,
+    #[serde(flatten)]
+    total: Total,
+    recent: Vec<RecentLog>,
+}
+
+#[derive(Serialize)]
+struct RecentLog {
+    day: Day,
+    name: String,
+    calories: f64,
+    protein: f64,
+}
+
+impl Summary {
+    fn new(day: Day) -> Self {
+        Self {
+            day,
+            total: Total::default(),
+            recent: Vec::with_capacity(3),
+        }
+    }
+
+    // /logs streams oldest first.
+    fn push(&mut self, entry: Entry) {
+        let day = entry.day();
+        if day == self.day {
+            self.total.add(&entry);
+        }
+        self.recent.truncate(2);
+        self.recent.insert(
+            0,
+            RecentLog {
+                day,
+                name: entry.name,
+                calories: entry.calories,
+                protein: entry.protein,
+            },
+        );
+    }
+}
+
 pub struct Api {
     agent: Agent,
     url: String,
@@ -122,15 +166,13 @@ impl Api {
         Ok(())
     }
 
-    pub fn summary(&self) -> Result<Total> {
-        let day = today();
-        let mut total = Total::default();
-        self.read_logs(|entry| {
-            if entry.day() == day {
-                total.add(&entry);
-            }
-        })?;
-        Ok(total)
+    pub fn summary(&self) -> Result<Summary> {
+        let mut summary = Summary::new(today());
+        self.read_logs(|entry| summary.push(entry))?;
+        for log in &mut summary.recent {
+            log.name = log.name.chars().take(120).collect();
+        }
+        Ok(summary)
     }
 
     pub fn logs(&self) -> Result<Diary> {
@@ -292,6 +334,32 @@ mod tests {
         )
         .unwrap();
         serde_json::from_slice(&body).unwrap()
+    }
+
+    #[test]
+    fn summary_keeps_three_newest_logs_but_only_totals_today() {
+        let day = today();
+        let mut summary = Summary::new(day);
+        for (i, name) in ["Tea", "<b>Rice</b>", "Beans", "Apple"].iter().enumerate() {
+            let mut entry = Entry::new(if i < 2 { day.pred_opt().unwrap() } else { day }, &[]);
+            entry.name = name.to_string();
+            entry.calories = 50.;
+            entry.protein = 2.;
+            summary.push(entry);
+        }
+        let data = json!(summary);
+        assert_eq!(data["calories"], 100.);
+        assert_eq!(data["protein"], 4.);
+        assert_eq!(data["recent"].as_array().unwrap().len(), 3);
+        assert_eq!(data["recent"][0]["name"], "Apple");
+        assert_eq!(data["recent"][2]["name"], "<b>Rice</b>");
+        assert_eq!(data["recent"][2]["day"], json!(day.pred_opt().unwrap()));
+
+        for _ in 0..2 {
+            summary.push(Entry::new(day, &[]));
+        }
+        assert_eq!(summary.total.calories, 100.);
+        assert_eq!(summary.recent[2].name, "Apple");
     }
 
     #[test]

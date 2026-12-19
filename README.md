@@ -10,7 +10,10 @@ Carry the Calories is a voice-first SwiftUI food diary with a private Rust API.
 
 ## Linux desktop
 
-Run `desktop/install.sh` to build the Rust and GPUI app and install it for your user. On Omarchy this also puts a fork and knife beside the clock. Click for today's calories and protein, or right-click to open the notebook. The bar runs `carry --summary` once per opening. It does not keep GPUI, an audio recorder or a network connection running.
+Run `desktop/install.sh` to build the Rust and GPUI app and install it for your user. On Omarchy this also puts a fork and knife beside the clock. Click for today's calories and protein and the three latest logs, or right-click to open the notebook.
+The bar keeps the last successful summary in memory until Carry's 4 a.m. day change.
+Each opening runs `carry --summary` in the background and replaces the cached result only if it changed.
+It does not keep GPUI, an audio recorder or a network connection running.
 
 The launcher and widget use `carry --compact` to open a 460 × 620 floating window on Hyprland. This keeps the graphics buffers small on scaled displays without changing your window rules. Run `carry` in a terminal for normal tiling. On NVIDIA Wayland, the installed launcher tries Vulkan first to avoid loading a second graphics stack. It retries with GPUI's usual driver selection if opening the window fails.
 

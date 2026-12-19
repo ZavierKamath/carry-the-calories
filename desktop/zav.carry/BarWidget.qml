@@ -12,6 +12,7 @@ BarWidget {
   implicitHeight: button.implicitHeight
   property bool popupOpen: false
   property var totals: null
+  property bool refreshFailed: false
   readonly property string binary: Quickshell.env("HOME") + "/.local/bin/carry"
 
   function close() { popupOpen = false }
@@ -24,11 +25,32 @@ BarWidget {
     const rounded = Math.round(value * 10) / 10
     return Commons.I18n.formatNumber(rounded, Number.isInteger(rounded) ? 0 : 1)
   }
+  function diaryDay() {
+    const now = new Date()
+    if (now.getHours() < 4) now.setDate(now.getDate() - 1)
+    return Qt.formatDate(now, "yyyy-MM-dd")
+  }
+  function validAmounts(row) {
+    return Number.isFinite(row.calories) && row.calories >= 0
+        && Number.isFinite(row.protein) && row.protein >= 0
+  }
+  function refresh(text) {
+    try {
+      if (text.length > 4096) return false
+      const data = JSON.parse(text)
+      if (data.day !== diaryDay() || !validAmounts(data)
+          || !Array.isArray(data.recent) || data.recent.length > 3
+          || !data.recent.every(log => validAmounts(log)
+              && typeof log.name === "string" && log.name.length <= 240
+              && /^\d{4}-\d{2}-\d{2}$/.test(log.day))) return false
+      if (JSON.stringify(data) !== JSON.stringify(totals)) totals = data
+      return true
+    } catch (_) { return false }
+  }
   onPopupOpenChanged: {
-    if (popupOpen && !query.running) {
-      totals = null
-      query.running = true
-    }
+    if (!popupOpen) return
+    if (totals && totals.day !== diaryDay()) totals = null
+    if (!query.running) query.running = true
   }
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
@@ -36,14 +58,7 @@ BarWidget {
     id: query
     command: [root.binary, "--summary"]
     stdout: StdioCollector {
-      onStreamFinished: {
-        if (text.length > 160) return
-        try {
-          const data = JSON.parse(text)
-          if (Number.isFinite(data.calories) && Number.isFinite(data.protein)
-              && data.calories >= 0 && data.protein >= 0) root.totals = data
-        } catch (_) { root.totals = null }
-      }
+      onStreamFinished: root.refreshFailed = !root.refresh(text)
     }
   }
 
@@ -65,7 +80,7 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(294))
+    contentWidth: popup.fittedContentWidth(Style.space(336))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
     Column {
       id: column
@@ -96,6 +111,38 @@ BarWidget {
           font.pixelSize: Style.font.subtitle
           text: root.totals ? strings.t("protein").arg(root.amount(root.totals.protein)) : ""
         }
+      }
+      Label {
+        visible: !!root.totals && root.totals.recent.length > 0
+        text: strings.t("recent")
+        font.bold: true
+      }
+      Repeater {
+        model: root.totals ? root.totals.recent : []
+        delegate: Row {
+          required property var modelData
+          width: column.width
+          spacing: Style.space(8)
+          Label {
+            width: parent.width - macros.width - parent.spacing
+            elide: Text.ElideRight
+            maximumLineCount: 1
+            text: {
+              const name = modelData.name.replace(/\s+/g, " ").trim()
+              if (!root.totals || modelData.day === root.totals.day) return name
+              const date = new Date(modelData.day + "T12:00:00")
+              return date.toLocaleDateString(Qt.locale(Commons.I18n.formatLocale), "MMM d") + "  " + name
+            }
+          }
+          Label {
+            id: macros
+            text: strings.t("macros").arg(root.amount(modelData.calories)).arg(root.amount(modelData.protein))
+          }
+        }
+      }
+      Label {
+        visible: !!root.totals && root.refreshFailed
+        text: strings.t("cached")
       }
       Row {
         width: parent.width
