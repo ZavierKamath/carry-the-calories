@@ -4,6 +4,8 @@ enum GramRole { case idle, chef, listening, review }
 
 struct Gram: View {
   private static let illustration = UIImage(data: Local.gram)!
+  private static let darkIllustration = UIImage(data: Local.gramDark)!
+  @Environment(\.colorScheme) private var colorScheme
   var smiling = false
   var saved = false
   var role: GramRole = .idle
@@ -13,7 +15,8 @@ struct Gram: View {
   @State private var taps = 0
 
   var body: some View {
-    Image(uiImage: Self.illustration).resizable().scaledToFit()
+    Image(uiImage: colorScheme == .dark ? Self.darkIllustration : Self.illustration)
+      .resizable().scaledToFit()
       .overlay {
         // Cover just the eyes in the 460 × 400 illustration, leaving the cheeks intact.
         Canvas { ctx, size in

@@ -51,6 +51,11 @@ struct Notebook: View {
   @Environment(Diary.self) private var d
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.scenePhase) var phase
+  @State private var showSyncNotice = false
+  private var needsSyncRetry: Bool { phase == .active && d.syncNotice != nil }
+  private var visibleNotice: String? {
+    d.notice ?? (needsSyncRetry && showSyncNotice ? d.syncNotice : nil)
+  }
   var body: some View {
     @Bindable var d = d
     ZStack(alignment: .bottom) {
@@ -58,7 +63,7 @@ struct Notebook: View {
       VStack(spacing: 0) {
         header
         if d.past { History() } else { page }
-        if let notice = d.notice ?? d.syncNotice, d.stage == .idle, d.edit == nil {
+        if let notice = visibleNotice, d.stage == .idle, d.edit == nil {
           Button {
             d.notice = nil
             Task { await d.refresh() }
@@ -116,12 +121,17 @@ struct Notebook: View {
       }
       .onChange(of: d.past) { _, past in d.api.event(past ? "history.opened" : "note.opened") }
       .onChange(of: d.showingBook) { _, open in if open { d.api.event("recipes.opened") } }
-      .task(id: phase == .active && d.syncNotice != nil) {
+      .task(id: needsSyncRetry) {
+        // Give each foreground session one silent retry before moving the Total line.
+        showSyncNotice = false
         guard !d.api.demo else { return }
         var delay = 2
-        while phase == .active && d.syncNotice != nil {
+        while needsSyncRetry {
           do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+          guard !d.loading else { continue }
           await d.refresh()
+          guard !Task.isCancelled else { return }
+          showSyncNotice = needsSyncRetry
           delay = min(delay * 2, 30)
         }
       }

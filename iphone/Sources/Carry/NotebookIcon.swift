@@ -5,15 +5,16 @@ struct NotebookIcon: View {
   enum Mark { case page, past, pencil, recipes, mic, settings, close, check, replay, plus, back }
   let mark: Mark
   var size: CGFloat = 21
+  @Environment(\.colorScheme) private var colorScheme
   var body: some View {
     Canvas { ctx, bounds in
       ctx.scaleBy(x: bounds.width / 24, y: bounds.height / 24)
       let ink = GraphicsContext.Shading.foreground
       let line = StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)
-      func stroke(_ points: [(CGFloat, CGFloat)]) {
+      func stroke(_ points: [(CGFloat, CGFloat)], with shade: GraphicsContext.Shading = ink) {
         var p = Path()
         p.addLines(points.map { CGPoint(x: $0.0, y: $0.1) })
-        ctx.stroke(p, with: ink, style: line)
+        ctx.stroke(p, with: shade, style: line)
       }
       func round(_ rect: CGRect, _ radius: CGFloat) {
         ctx.stroke(Path(roundedRect: rect, cornerRadius: radius), with: ink, style: line)
@@ -40,10 +41,13 @@ struct NotebookIcon: View {
         let shape = [(2.5, 20.5), (4.5, 14.5), (16.5, 2.5), (21, 7), (9, 19), (2.5, 20.5)]
         var body = Path()
         body.addLines(shape.map { CGPoint(x: $0.0, y: $0.1) })
-        ctx.fill(body, with: .color(Color(red: 1, green: 0.81, blue: 0.36)))
-        ctx.stroke(body, with: ink, style: line)
-        stroke([(5, 14.5), (9, 18.5)])
-        stroke([(14, 5), (18.5, 9.5)])
+        let gold = GraphicsContext.Shading.color(Color(red: 1, green: 0.81, blue: 0.36))
+        let dark = colorScheme == .dark
+        let detail: GraphicsContext.Shading = dark ? .color(.paper) : ink
+        ctx.fill(body, with: gold)
+        ctx.stroke(body, with: dark ? gold : ink, style: line)
+        stroke([(4.5, 14.5), (9, 19)], with: detail)
+        stroke([(14, 5), (18.5, 9.5)], with: detail)
         stroke([(12, 21), (21, 20.5)])
       case .recipes:
         for side: CGFloat in [-1, 1] {
