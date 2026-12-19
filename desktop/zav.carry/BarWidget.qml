@@ -66,12 +66,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    iconComponent: Image {
-      source: "file://" + Quickshell.env("HOME") + "/.local/share/icons/hicolor/1024x1024/apps/carry.png"
-      sourceSize: Qt.size(96, 96)
-      fillMode: Image.PreserveAspectFit
-      mipmap: true
-    }
+    text: "󰩰" // md-silverware_fork_knife
     tooltipText: strings.t("title")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.launch("")
