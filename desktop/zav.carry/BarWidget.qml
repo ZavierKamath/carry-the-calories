@@ -66,7 +66,12 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󰩰" // md-silverware_fork_knife
+    iconComponent: Image {
+      source: "file://" + Quickshell.env("HOME") + "/.local/share/icons/hicolor/1024x1024/apps/carry.png"
+      sourceSize: Qt.size(96, 96)
+      fillMode: Image.PreserveAspectFit
+      mipmap: true
+    }
     tooltipText: strings.t("title")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.launch("")
@@ -121,10 +126,11 @@ BarWidget {
         model: root.totals ? root.totals.recent : []
         delegate: Row {
           required property var modelData
+          leftPadding: Style.space(12)
           width: column.width
           spacing: Style.space(8)
           Label {
-            width: parent.width - macros.width - parent.spacing
+            width: parent.width - parent.leftPadding - macros.width - parent.spacing
             elide: Text.ElideRight
             maximumLineCount: 1
             text: {

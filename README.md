@@ -10,10 +10,14 @@ Carry the Calories is a voice-first SwiftUI food diary with a private Rust API.
 
 ## Linux desktop
 
-Run `desktop/install.sh` to build the Rust and GPUI app and install it for your user. On Omarchy this also puts a fork and knife beside the clock. Click for today's calories and protein and the three latest logs, or right-click to open the notebook.
+Run `desktop/install.sh` to build the Rust and GPUI app and install it for your user. On Omarchy this also puts Carry's icon beside the clock. Click for today's calories and protein and the three latest logs, or right-click to open the notebook.
 The bar keeps the last successful summary in memory until Carry's 4 a.m. day change.
 Each opening runs `carry --summary` in the background and replaces the cached result only if it changed.
 It does not keep GPUI, an audio recorder or a network connection running.
+
+The notebook starts in dark mode.
+Use the gear or Ctrl+, to switch to Light or System.
+The last synced diary is cached in a user-only file at `~/.cache/carry/diary.json` so the notebook can open while it refreshes.
 
 The launcher and widget use `carry --compact` to open a 460 × 620 floating window on Hyprland. This keeps the graphics buffers small on scaled displays without changing your window rules. Run `carry` in a terminal for normal tiling. When all active displays use NVIDIA on Wayland, the launcher selects NVIDIA Vulkan to avoid a blank window on hybrid laptops.
 Otherwise it tries Vulkan first on NVIDIA systems and retries with GPUI's usual driver selection if opening the window fails.
@@ -22,14 +26,22 @@ Explicit driver overrides take precedence.
 The desktop uses the iPhone build's `iphone.json`, Secret Service key and Tailscale API described below. It never needs database or AI credentials. Install Rust, the GPUI Linux build dependencies, `secret-tool`, FFmpeg with PulseAudio support and Superwhisper. The notebook syncs on open, focus and after saves. Click the refresh icon to sync by hand. Day boundaries follow the phone's 4 a.m. rule in the computer's local time zone.
 
 - **Dictate** records up to three minutes. Finish sends the temporary WAV to your configured Superwhisper service, which may transcribe in the cloud and keep history. Carry sends the transcript to `/interpret`. Check the draft before saving. Escape cancels a recording without sending it.
-- **Recipes** lets you dictate or type a recipe. Saving a batch alone adds no food to the diary. Select a saved batch and enter grams or a fraction like `1/4` to review a portion.
+- **Recipes** lets you dictate, type, or build a recipe by hand.
+  Search by name or variation, edit ingredients and finished weight, look up a nutrition label, or make another batch.
+  Saving a batch alone adds no food to the diary.
+  Enter grams or a fraction like `1/4` to review a portion.
 - **Ctrl+D** starts recording. **Ctrl+T** opens a description field without the mic. **Ctrl+N** adds food manually. **Ctrl+R** refreshes. Use Tab to move between fields, Enter to continue, Escape to go back and Ctrl+Q to close.
 
 From `desktop/`, run `cargo test --release --locked` for the unit and API tests. Run `xvfb-run -a -s '-screen 0 1000x900x24' python tests/window.py` for the GPUI window test. It uses `xdotool`, an isolated HTTP fixture and fake audio tools. Set `CARRY_SHOTS` to an existing directory to capture each screen with ImageMagick.
 
 ## Change the diary by voice
 
-Use the main mic on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. While you speak, Carry still previews food names and amounts. Finish checks whether the request needs your history. On iPhone, new food for the selected day opens the editable notebook, even if you name several foods, give calorie or protein labels, or repeat a past meal. Tap a number to edit it or use Follow up to correct the draft. Add to note saves it and briefly offers Undo. Changes to existing records, mixed operations and other dates still get a separate review.
+Use the main mic on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. The iPhone previews food names while you speak.
+Desktop transcribes the recording when you finish.
+New food for the selected day opens the editable notebook, even if you name several foods, give calorie or protein labels, or repeat a past meal.
+Select a number to edit it or use Follow up to correct the draft.
+Add to note saves it and offers Undo for five seconds (Ctrl+Z on desktop).
+Changes to existing records, mixed operations and other dates still get a separate review.
 
 Try these in separate recordings:
 
@@ -43,7 +55,7 @@ Try these in separate recordings:
 - "How much protein would I have today if I added two eggs?" A projection doesn't log the eggs.
 - "Undo my last save." This reverses one whole save, including manual changes, across devices. Check the listed dates and foods before confirming.
 
-Review changes before saving. Reply to a question or correct the request by voice or text on iPhone, or type a reply on desktop. A history-based review, including an editable repeat of a past meal, expires after 15 minutes, a server restart, or another diary change. The server retains at most 32 pending reviews in memory per diary. Direct-save Siri actions and the dedicated recipe flow don't enable history edits.
+Review changes before saving. Reply to a question or correct the request by voice or text on iPhone and desktop. A history-based review, including an editable repeat of a past meal, expires after 15 minutes, a server restart, or another diary change. The server retains at most 32 pending reviews in memory per diary. Direct-save Siri actions and the dedicated recipe flow don't enable history edits.
 
 New portions saved with a recipe link count against that batch. For older batches Carry doesn't assume the whole batch is still in the fridge. Tell it how many grams were left before you ate. Shared and discarded food reduce the balance without adding calories. A saved usual is a snapshot, not a recurring entry.
 
@@ -181,7 +193,8 @@ Stable UUIDs prevent duplicate inserts; conflicting edits abort the transaction.
 Running it again can restore previously deleted imported entries, so it is not a sync job.
 New days start at 4 a.m. in the phone's local time zone, with the diary date stored separately from the timestamp.
 The Past chart excludes today and fills missing or sub-1,000 kcal days since tracking began from the seven nearest complete days, with 20% added to calories only.
-The chart marks those estimates with lighter bars; the diary below always shows actual logs.
+Switch between Calories and Protein, or select a day on the chart to open its note.
+Hollow dots mark estimates. The list below always shows actual logs.
 
 ## Connection
 

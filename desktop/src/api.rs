@@ -196,6 +196,132 @@ impl Api {
             json!({"text": text, "recipe": false, "voice": true,
                    "today": diary_day(now), "day": first.day(), "timezone": timezone})
         };
+        let mut data = self.request_estimate(request)?;
+        if !data["voice"].is_null() {
+            let mut plan: VoiceReview = serde_json::from_value(data["voice"].take())
+                .context("Couldn't read the proposed changes.")?;
+            if !plan.destructive
+                && plan.id.is_some()
+                && let Some(rows) = plan.additions.take()
+                && !rows.is_empty()
+            {
+                ensure!(
+                    rows.iter().all(|r| r.day() == first.day()),
+                    "Check the selected day."
+                );
+                return Ok(Review::Meal(Commit {
+                    rows,
+                    review_id: plan.id,
+                    ..Default::default()
+                }));
+            }
+            return Ok(Review::Voice(plan));
+        }
+        let meal: Meal = serde_json::from_value(data).context("Couldn't read the estimate.")?;
+        Ok(Review::Meal(meal.review(first)?))
+    }
+
+    pub fn correct(&self, text: &str, draft: Commit, first: Entry) -> Result<Commit> {
+        let rows: Vec<_> = draft
+            .rows
+            .iter()
+            .map(|e| {
+                json!({
+                    "name":e.name, "calories":e.calories, "protein":e.protein, "grams":e.grams
+                })
+            })
+            .collect();
+        let data = self.request_estimate(json!({"text":text, "recipe":false,"voice":true,
+            "today":today(), "day":first.day(), "timezone":iana_time_zone::get_timezone()?, "draft":rows}))?;
+        ensure!(
+            data["voice"].is_null(),
+            "{}",
+            data["voice"]["question"]
+                .as_str()
+                .unwrap_or("Which food should I change?")
+        );
+        serde_json::from_value::<Meal>(data)?.revise(draft, first)
+    }
+
+    pub fn edit_recipe(&self, before: Recipe, after: Recipe) -> Result<()> {
+        Self::checked(
+            self.agent
+                .put(format!("{}/recipes", self.url))
+                .header("Authorization", &self.auth)
+                .send_json(json!({"before":before, "after":after})),
+        )?;
+        Ok(())
+    }
+
+    pub fn lookup(&self, name: String, can_estimate: bool) -> Result<Ingredient> {
+        let query = Recipe {
+            id: Uuid::new_v4(),
+            name: "Lookup".into(),
+            variant: String::new(),
+            weight_g: None,
+            ingredients: vec![Ingredient {
+                name: name.clone(),
+                grams: 100.,
+                basis_g: 100.,
+                calories: 0.,
+                protein_g: 0.,
+                source: None,
+                state: None,
+            }],
+            saved_at: None,
+        };
+        let mut item = self
+            .check_recipe(query)?
+            .ingredients
+            .into_iter()
+            .next()
+            .context("Missing ingredient.")?;
+        if item
+            .source
+            .as_deref()
+            .is_some_and(|s| s.starts_with("https://"))
+        {
+            return Ok(item);
+        }
+        ensure!(
+            can_estimate,
+            "No matching label. Kept the original numbers."
+        );
+        let values: Vec<serde_json::Value> = Self::checked(
+            self.agent
+                .post(format!("{}/extract", self.url))
+                .header("Authorization", &self.auth)
+                .send_json(json!({"text":format!("100 grams of {name}"),"mode":"final"})),
+        )?
+        .into_with_config()
+        .limit(1024 * 1024)
+        .read_json()?;
+        ensure!(values.len() == 1, "Look up one ingredient at a time.");
+        item.basis_g = values[0]["grams"]
+            .as_f64()
+            .filter(|g| *g > 0.)
+            .context("Missing weight.")?;
+        item.calories = values[0]["calories"]
+            .as_f64()
+            .context("Missing calories.")?;
+        item.protein_g = values[0]["protein"].as_f64().context("Missing protein.")?;
+        item.source = Some("Estimated by Carry".into());
+        Ok(item)
+    }
+
+    pub fn check_recipe(&self, recipe: Recipe) -> Result<Recipe> {
+        Ok(Self::checked(
+            self.agent
+                .post(format!("{}/check-recipe", self.url))
+                .header("Authorization", &self.auth)
+                .send_json(recipe),
+        )?
+        .into_with_config()
+        .limit(2 * 1024 * 1024)
+        .read_json()?)
+    }
+
+    fn request_estimate(&self, request: serde_json::Value) -> Result<serde_json::Value> {
         let response = self
             .agent
             .post(format!("{}/interpret", self.url))
@@ -204,19 +330,11 @@ impl Api {
             .timeout_global(Some(Duration::from_secs(65)))
             .build()
             .send_json(request);
-        let mut data: serde_json::Value = Self::checked(response)?
+        Self::checked(response)?
             .into_with_config()
             .limit(2 * 1024 * 1024)
             .read_json()
-            .context("Couldn't read the estimate.")?;
-        // Never fall back to logging a meal if the server sent a broken voice plan.
-        if !data["voice"].is_null() {
-            let plan = serde_json::from_value(data["voice"].take())
-                .context("Couldn't read the proposed changes.")?;
-            return Ok(Review::Voice(plan));
-        }
-        let meal: Meal = serde_json::from_value(data).context("Couldn't read the estimate.")?;
-        Ok(Review::Meal(meal.review(first)?))
+            .context("Couldn't read the estimate.")
     }
 
     pub fn apply_voice(&self, id: Uuid) -> Result<()> {
@@ -360,6 +478,50 @@ mod tests {
         }
         assert_eq!(summary.total.calories, 100.);
         assert_eq!(summary.recent[2].name, "Apple");
+    }
+
+    #[test]
+    fn correct_a_repeat_without_reestimating_the_other_rows() {
+        let (api, server) = fixture();
+        let day = today();
+        let ticket = Uuid::new_v4();
+        let mock = std::thread::spawn(move || {
+            let mut row = Entry::new(day, &[]);
+            row.name = "Beans · 100 g".into();
+            row.grams = Some(100.);
+            row.calories = 80.;
+            row.protein = 5.;
+            let mut other = row.clone();
+            other.id = Uuid::new_v4();
+            other.name = "Rice".into();
+            post(
+                &server,
+                "/interpret",
+                Some(json!({"voice":{"id":ticket, "lines":[],
+                "destructive":false,"additions":[row,other]}})),
+            );
+            let input = post(
+                &server,
+                "/interpret",
+                Some(json!({"foods":[],"portions":[],
+                "edits":[{"index":1,"remove":false,"grams":150}]})),
+            );
+            assert_eq!(input["draft"][1]["calories"], 127.);
+            let saved = post(&server, "/commit", None);
+            assert_eq!(saved["review_id"], json!(ticket));
+            assert_eq!(saved["rows"][0]["calories"], 120.);
+            assert_eq!(saved["rows"][0]["protein"], 7.5);
+            assert_eq!(saved["rows"][1]["calories"], 127.);
+        });
+        let first = Entry::new(day, &[]);
+        let Review::Meal(mut draft) = api.interpret("Repeat lunch", false, first.clone()).unwrap()
+        else {
+            panic!()
+        };
+        draft.rows[1].calories = 127.;
+        let draft = api.correct("150 g beans", draft, first).unwrap();
+        api.save(&draft).unwrap();
+        mock.join().unwrap();
     }
 
     #[test]

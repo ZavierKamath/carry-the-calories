@@ -5,7 +5,7 @@ fn tap(cx: &Context<Notebook>, id: impl Into<ElementId>, action: Action) -> Stat
         .id(id)
         .cursor_pointer()
         .flex_none()
-        .hover(|d| d.bg(rgba(0x2954cc0d)))
+        .hover(|d| d.bg(rgba(0x7799dd20)))
         .on_click(cx.listener(move |s, _, w, cx| s.action(action, w, cx)))
 }
 fn link(cx: &Context<Notebook>, text: &'static str, action: Action) -> Stateful<Div> {
@@ -15,7 +15,7 @@ fn link(cx: &Context<Notebook>, text: &'static str, action: Action) -> Stateful<
         .gap_2()
         .px_1()
         .h(px(42.))
-        .text_color(rgb(BLUE))
+        .text_color(rgb(palette().blue))
         .text_size(px(15.))
         .child(text)
 }
@@ -31,12 +31,12 @@ fn primary(cx: &Context<Notebook>, text: &'static str, action: Action) -> Statef
         .rounded_full()
         .text_size(px(17.))
         .font_weight(FontWeight::SEMIBOLD)
-        .text_color(rgb(0xffffff))
-        .bg(rgb(BLUE))
-        .hover(|d| d.bg(rgb(0x2047b9)))
-        .active(|d| d.bg(rgb(0x193da5)))
+        .text_color(rgb(palette().paper))
+        .bg(rgb(palette().blue))
+        .hover(|d| d.bg(rgb(palette().blue)).opacity(0.88))
+        .active(|d| d.bg(rgb(palette().blue)).opacity(0.75))
         .when(matches!(action, Action::Dictate(_)), |d| {
-            d.child(icon("mic", 0xffffff, 23.))
+            d.child(icon("mic", palette().paper, 23.))
         })
         .child(text)
 }
@@ -45,7 +45,7 @@ fn footer(cx: &Context<Notebook>, text: &'static str, action: Action) -> Div {
         .flex_none()
         .gap_6()
         .py_2()
-        .child(link(cx, "Cancel", Action::Back).text_color(rgb(MUTED)))
+        .child(link(cx, "Cancel", Action::Back).text_color(rgb(palette().muted)))
         .child(primary(cx, text, action))
 }
 fn hint(s: &'static str) -> Div {
@@ -54,14 +54,18 @@ fn hint(s: &'static str) -> Div {
         .py_8()
         .text_center()
         .italic()
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
         .child(s)
 }
 
 impl Notebook {
     fn nav(&self, cx: &Context<Self>) -> Div {
         let tab = |title: &'static str, mark, active, action| {
-            let color = if active { BLUE } else { MUTED };
+            let color = if active {
+                palette().blue
+            } else {
+                palette().muted
+            };
             tap(cx, title, action)
                 .w(px(62.))
                 .flex()
@@ -93,18 +97,21 @@ impl Notebook {
             ))
     }
     fn note(&self, cx: &Context<Self>) -> Div {
-        let mut list = scroll("foods");
+        let mut list = scroll("foods").track_scroll(&self.foods);
         for (i, e) in self.diary.on(self.day).iter().enumerate() {
             list = list.child(
                 tap(cx, ("log", i), Action::Edit(e.id))
                     .w_full()
+                    .when(self.undo.iter().any(|row| row.same_food(e)), |d| {
+                        d.bg(rgb(palette().highlight))
+                    })
                     .child(food(e)),
             );
         }
         if self.diary.on(self.day).is_empty() {
             list = list.child(hint(if self.loaded {
                 "Tap Dictate and say what you ate."
-            } else if self.syncing {
+            } else if self.syncing || self.sync_error.is_none() {
                 "Opening your note…"
             } else {
                 "Couldn't open your note."
@@ -130,18 +137,19 @@ impl Notebook {
                             row()
                                 .gap_2()
                                 .h(px(42.))
-                                .child(img("pencil").size(px(21.)))
+                                .child(pencil())
                                 .child(small().child("Add manually")),
                         ),
                     )
+                    .when(self.can_undo(), |r| r.child(link(cx, "Undo", Action::Undo)))
                     .child(
                         tap(cx, "recipes", Action::Book).child(
                             row()
                                 .gap_2()
                                 .h(px(42.))
                                 .text_size(px(15.))
-                                .text_color(rgb(BLUE))
-                                .child(img("book").size(px(21.)))
+                                .text_color(rgb(palette().blue))
+                                .child(icon("book", palette().blue, 21.))
                                 .child("Recipes"),
                         ),
                     ),
@@ -155,35 +163,126 @@ impl Notebook {
                 tap(cx, ("period", n as u64), Action::Range(n as u64))
                     .py_2()
                     .text_size(px(14.))
-                    .text_color(rgb(if self.period == n as u64 { BLUE } else { MUTED }))
+                    .text_color(rgb(if self.period == n as u64 {
+                        palette().blue
+                    } else {
+                        palette().muted
+                    }))
                     .child(format!("{n} days"))
             }),
         ));
-        if !bars.is_empty() {
-            let count = bars.len() as f64;
-            let average = Total {
-                calories: bars.iter().map(|(t, _)| t.calories).sum::<f64>() / count,
-                protein: bars.iter().map(|(t, _)| t.protein).sum::<f64>() / count,
-            };
-            let peak = bars.iter().map(|(t, _)| t.calories).fold(1., f64::max);
-            list = list
-                .child(row().h(px(88.)).items_end().gap_1().flex_none().children(
-                    bars.into_iter().map(|(t, estimate)| {
-                        div()
-                            .flex_1()
-                            .h(px((80. * t.calories / peak) as f32))
-                            .rounded_t_sm()
-                            .bg(rgb(if estimate { 0xbac9f1 } else { BLUE }))
-                    }),
+        let color = if self.protein {
+            palette().rust
+        } else {
+            palette().blue
+        };
+        list = list.child(row().flex_none().justify_between().children(
+            [("Calories", false), ("Protein", true)].map(|(label, protein)| {
+                link(cx, label, Action::Protein(protein)).text_color(rgb(
+                    if self.protein == protein {
+                        color
+                    } else {
+                        palette().muted
+                    },
                 ))
+            }),
+        ));
+        if bars.is_empty() {
+            list = list.child(small().child("No complete days in this period."));
+        } else {
+            let count = bars.len();
+            let values: Vec<_> = bars
+                .iter()
+                .map(|(t, _)| if self.protein { t.protein } else { t.calories })
+                .collect();
+            let avg = values.iter().sum::<f64>() / count as f64;
+            let low = values.iter().copied().fold(f64::INFINITY, f64::min);
+            let high = values.iter().copied().fold(0., f64::max);
+            let mid = (high + low) / 2.;
+            let span = (high - low).max(mid * 0.1).max(1.);
+            let y = |value: f64| px((40. - 62. * (value - mid) / span) as f32);
+            let offset = self.period as usize - count;
+            let points: Vec<_> = values.iter().map(|&v| y(v)).collect();
+            let columns = self.period as usize;
+            let curve = canvas(
+                |_, _, _| (),
+                move |bounds, _, w, _| {
+                    let mut path = PathBuilder::stroke(px(2.));
+                    for (i, dy) in points.iter().enumerate() {
+                        let p = bounds.origin
+                            + point(
+                                bounds.size.width * ((i + offset) as f32 + 0.5) / columns as f32,
+                                *dy,
+                            );
+                        if i == 0 {
+                            path.move_to(p)
+                        } else {
+                            path.line_to(p)
+                        }
+                    }
+                    if let Ok(path) = path.build() {
+                        w.paint_path(path, rgb(color));
+                    }
+                },
+            )
+            .absolute()
+            .inset_0();
+            let unit = if self.protein { "g protein" } else { "kcal" };
+            list = list
                 .child(
-                    line(
-                        "Daily average".into(),
-                        "Pale bars include estimates".into(),
-                        average,
-                    )
-                    .flex_none(),
-                );
+                    written(25.)
+                        .text_color(rgb(color))
+                        .child(format!("{} {unit} / day", number(avg.round()))),
+                )
+                .child(
+                    row()
+                        .relative()
+                        .flex_none()
+                        .h(px(104.))
+                        .child(
+                            div()
+                                .absolute()
+                                .w_full()
+                                .top(y(avg))
+                                .h(px(1.))
+                                .bg(rgb(palette().rule)),
+                        )
+                        .child(curve)
+                        .children((0..columns).map(|i| {
+                            let day = self.current - Days::new((columns - i) as u64);
+                            let mut cell = tap(cx, ("point", i), Action::Day(day))
+                                .relative()
+                                .flex_1()
+                                .h_full()
+                                .flex()
+                                .flex_col()
+                                .items_center()
+                                .justify_end();
+                            if i >= offset {
+                                let j = i - offset;
+                                cell = cell.child(
+                                    div()
+                                        .absolute()
+                                        .top(y(values[j]) - px(4.))
+                                        .size(px(8.))
+                                        .rounded_full()
+                                        .border_2()
+                                        .border_color(rgb(color))
+                                        .bg(rgb(if bars[j].1 { palette().paper } else { color })),
+                                );
+                            }
+                            if columns <= 14 || (columns - 1 - i).is_multiple_of(7) {
+                                let label = if columns <= 14 {
+                                    day.format("%a").to_string()[..1].to_owned()
+                                } else {
+                                    day.format("%-d").to_string()
+                                };
+                                cell = cell.child(small().text_size(px(11.)).child(label));
+                            }
+                            cell
+                        })),
+                )
+                .child(small().child("Hollow dots are estimates. The list shows actual logs."));
         }
         list = list.child(labels("DAY"));
         let mut dates: Vec<_> = (1..=self.period)
@@ -205,7 +304,7 @@ impl Notebook {
                 row()
                     .h(px(46.))
                     .border_b_1()
-                    .border_color(rgb(RULE))
+                    .border_color(rgb(palette().rule))
                     .justify_between()
                     .child(name)
                     .child(small().child("Add food"))
@@ -219,7 +318,14 @@ impl Notebook {
         if self.book.is_empty() {
             list = list.child(hint("Dictate a recipe to save your first batch."));
         }
+        let filter = self.value(0, cx).to_lowercase();
         for (i, r) in self.book.iter().enumerate() {
+            if !format!("{} {}", r.name, r.variant)
+                .to_lowercase()
+                .contains(&filter)
+            {
+                continue;
+            }
             let date = r
                 .saved_at
                 .as_deref()
@@ -230,20 +336,27 @@ impl Notebook {
                     .w_full()
                     .py_3()
                     .border_b_1()
-                    .border_color(rgb(RULE))
+                    .border_color(rgb(palette().rule))
                     .child(written(22.).child(r.label()))
-                    .child(small().child(format!("{} g   ·   {date}", number(r.weight())))),
+                    .child(small().child(format!(
+                        "{} g   ·   {} kcal   ·   {}g protein   ·   {date}",
+                        number(r.weight()),
+                        number(r.nutrition().calories),
+                        number(r.nutrition().protein)
+                    ))),
             );
         }
         col()
             .flex_1()
             .min_h_0()
+            .when(!self.book.is_empty(), |d| d.child(self.fields[0].clone()))
             .child(list)
             .child(
                 row()
                     .flex_none()
                     .justify_between()
                     .child(link(cx, "Back", Action::Back))
+                    .child(link(cx, "New by hand", Action::Batch))
                     .child(link(cx, "Type recipe", Action::Type(true))),
             )
             .child(row().flex_none().py_2().child(primary(
@@ -287,11 +400,133 @@ impl Notebook {
         col()
             .flex_1()
             .min_h_0()
-            .child(scroll("portion").child(self.recipe_detail(&self.book[self.selected])))
+            .child(
+                scroll("portion")
+                    .child(
+                        row()
+                            .justify_between()
+                            .child(link(cx, "Edit batch", Action::Batch))
+                            .child(link(cx, "Make again", Action::Remake)),
+                    )
+                    .child(self.recipe_detail(&self.book[self.selected])),
+            )
             .child(caption().child("YOUR PORTION"))
             .child(self.fields[0].clone())
             .child(footer(cx, "Review portion", Action::Next))
     }
+    fn recipe_editor(&self, cx: &Context<Self>) -> Div {
+        let batch = self.batch.as_ref().unwrap();
+        let mut list = scroll("recipe-editor");
+        let labels: &[&str] = if self.page == Page::Batch {
+            &["RECIPE", "VARIATION", "FINISHED WEIGHT (G)"]
+        } else {
+            &[
+                "INGREDIENT",
+                "GRAMS USED",
+                "PER (G)",
+                "CALORIES",
+                "PROTEIN (G)",
+            ]
+        };
+        for (label, f) in labels.iter().zip(&self.fields) {
+            list = list.child(
+                col()
+                    .flex_none()
+                    .pt_1()
+                    .child(caption().child(*label))
+                    .child(f.clone()),
+            );
+        }
+        if self.page == Page::Batch {
+            for (i, item) in batch.ingredients.iter().enumerate() {
+                list = list.child(
+                    tap(cx, ("ingredient", i), Action::Ingredient(i))
+                        .w_full()
+                        .child(line(
+                            item.name.clone(),
+                            format!(
+                                "{} g · {}",
+                                number(item.grams),
+                                item.source.as_deref().unwrap_or("Estimated")
+                            ),
+                            Total {
+                                calories: item.calories * item.grams / item.basis_g,
+                                protein: item.protein_g * item.grams / item.basis_g,
+                            },
+                        )),
+                );
+            }
+            list = list.child(
+                row()
+                    .flex_none()
+                    .justify_between()
+                    .child(link(
+                        cx,
+                        "Add ingredient",
+                        Action::Ingredient(batch.ingredients.len()),
+                    ))
+                    .when(!batch.ingredients.is_empty(), |r| {
+                        r.child(link(cx, "Check labels", Action::CheckLabels))
+                    }),
+            );
+        } else {
+            list = list.child(
+                row()
+                    .flex_none()
+                    .justify_between()
+                    .child(link(cx, "Look up nutrition", Action::Lookup))
+                    .when(self.ingredient < batch.ingredients.len(), |r| {
+                        r.child(
+                            link(cx, "Remove ingredient", Action::RemoveIngredient)
+                                .text_color(rgb(palette().rust)),
+                        )
+                    }),
+            );
+            if let Some(source) = self
+                .lookup
+                .as_ref()
+                .or_else(|| batch.ingredients.get(self.ingredient))
+                .and_then(|v| v.source.as_ref())
+            {
+                list = list.child(small().w_full().child(source.clone()));
+            }
+        }
+        col().flex_1().min_h_0().child(list).child(footer(
+            cx,
+            if self.page == Page::Ingredient || self.batch_origin == Page::Review {
+                "Done"
+            } else {
+                "Save recipe"
+            },
+            Action::Next,
+        ))
+    }
+
+    fn reply(&self, cx: &Context<Self>) -> Div {
+        let prompt = self
+            .voice
+            .as_ref()
+            .and_then(|v| v.question.clone())
+            .unwrap_or_else(|| "What should change?".into());
+        let mut list = scroll("follow-up").child(written(24.).py_4().child(prompt));
+        if self.recording.is_none() {
+            list = list.child(self.fields[0].clone()).child(link(
+                cx,
+                "Dictate reply",
+                Action::RecordReply,
+            ));
+        }
+        col()
+            .flex_1()
+            .min_h_0()
+            .child(list)
+            .child(if self.recording.is_some() {
+                footer(cx, "Finish", Action::Stop)
+            } else {
+                footer(cx, "Send reply", Action::Next)
+            })
+    }
+
     fn compose_view(&self, cx: &Context<Self>) -> Div {
         let listening = self.recording.is_some();
         let prompt = if self.recipe {
@@ -325,15 +560,58 @@ impl Notebook {
                     .child(answer.clone()),
             );
         }
-        for line in &plan.lines {
+        for value in plan.lines.iter().flat_map(|line| line.lines()) {
+            if let Some((head, protein)) = value
+                .strip_suffix(" g protein")
+                .and_then(|v| v.rsplit_once(" kcal, "))
+                && let Some((title, kcal)) = head
+                    .rsplit_once(" · ")
+                    .filter(|(_, n)| n.parse::<f64>().is_ok())
+                    .or_else(|| head.rsplit_once(": "))
+                && let (Ok(calories), Ok(protein)) = (kcal.parse(), protein.parse())
+            {
+                list = list.child(
+                    col()
+                        .flex_none()
+                        .py_2()
+                        .gap_2()
+                        .child(div().child(title.to_owned()))
+                        .child(
+                            row().gap_2().children(
+                                [
+                                    (calories, "Calories", palette().blue),
+                                    (protein, "Protein (g)", palette().rust),
+                                ]
+                                .map(|(n, label, color)| {
+                                    col()
+                                        .flex_1()
+                                        .items_center()
+                                        .py_1()
+                                        .rounded_lg()
+                                        .bg(rgba((color << 8) | 0x18))
+                                        .text_color(rgb(color))
+                                        .child(
+                                            div()
+                                                .font_weight(FontWeight::BOLD)
+                                                .text_size(px(20.))
+                                                .child(number(n)),
+                                        )
+                                        .child(div().text_size(px(13.)).child(label))
+                                }),
+                            ),
+                        ),
+                );
+
+                continue;
+            }
             list = list.child(
                 div()
                     .w_full()
                     .flex_none()
                     .py_3()
                     .border_b_1()
-                    .border_color(rgb(RULE))
-                    .child(line.clone()),
+                    .border_color(rgb(palette().rule))
+                    .child(value.to_owned()),
             );
         }
         if let Some(question) = &plan.question {
@@ -342,41 +620,31 @@ impl Notebook {
                     .w_full()
                     .flex_none()
                     .py_3()
-                    .text_color(rgb(BLUE))
+                    .text_color(rgb(palette().blue))
                     .child(question.clone()),
             );
         }
         let body = col().flex_1().min_h_0().child(list);
-        if let Some(field) = self.fields.first() {
-            return body
-                .child(
-                    div()
-                        .id("reply")
-                        .w_full()
-                        .flex_none()
-                        .max_h(px(100.))
-                        .overflow_y_scroll()
-                        .child(field.clone()),
-                )
-                .child(footer(cx, "Send reply", Action::Next));
-        }
         let buttons = row()
             .flex_none()
             .gap_3()
             .py_2()
-            .child(link(cx, "Cancel", Action::Back).text_color(rgb(MUTED)))
+            .child(link(cx, "Cancel", Action::Back).text_color(rgb(palette().muted)))
             .child(link(cx, "Revise", Action::Revise));
+        if plan.id.is_none() {
+            return body.child(footer(cx, "Follow up", Action::Revise));
+        }
         if self.confirming {
             body.child(
                 small()
                     .flex_none()
-                    .text_color(rgb(RUST))
+                    .text_color(rgb(palette().rust))
                     .child("Apply these changes? This can't be undone."),
             )
             .child(
                 buttons.child(
                     primary(cx, "Confirm changes", Action::Next)
-                        .bg(rgb(RUST))
+                        .bg(rgb(palette().rust))
                         .hover(|d| d.bg(rgb(0xa43d25))),
                 ),
             )
@@ -390,15 +658,46 @@ impl Notebook {
         }
         let mut list = scroll("review");
         if let Some(r) = &self.draft.batch {
-            list = list.child(self.recipe_detail(r));
+            list = list.child(
+                tap(cx, "edit-batch", Action::Batch)
+                    .w_full()
+                    .child(written(24.).child(r.label()))
+                    .child(small().child(format!(
+                        "{} g · {} kcal · {}g protein · Edit recipe",
+                        number(r.weight()),
+                        number(r.nutrition().calories),
+                        number(r.nutrition().protein)
+                    ))),
+            );
         }
         if !self.draft.rows.is_empty() {
-            list = list.child(labels("ADD TO DIARY"));
+            list = list.child(labels("FOOD"));
             for (i, e) in self.draft.rows.iter().enumerate() {
+                let (name, note) = e.name.split_once(" · ").unwrap_or((&e.name, ""));
+                let amount = |index: usize, color| {
+                    div()
+                        .w(px(85.))
+                        .pl_2()
+                        .flex_none()
+                        .text_right()
+                        .text_color(rgb(color))
+                        .child(self.fields[index].clone())
+                };
                 list = list.child(
-                    tap(cx, ("draft", i), Action::Edit(e.id))
-                        .w_full()
-                        .child(food(e)),
+                    row()
+                        .flex_none()
+                        .min_h(px(52.))
+                        .child(
+                            tap(cx, ("draft", i), Action::Edit(e.id))
+                                .flex_1()
+                                .min_w_0()
+                                .child(div().truncate().child(name.to_owned()))
+                                .when(!note.is_empty(), |d| {
+                                    d.child(small().truncate().child(note.to_owned()))
+                                }),
+                        )
+                        .child(amount(2 * i, palette().blue))
+                        .child(amount(2 * i + 1, palette().rust)),
                 );
             }
         } else {
@@ -408,19 +707,41 @@ impl Notebook {
                     .child("Only the recipe will be saved. Nothing goes in your diary."),
             );
         }
-        if !self.transcript.is_empty() {
-            list = list.child(link(cx, "Revise description", Action::ChangeText));
-        }
         let title = match (self.draft.batch.is_some(), self.draft.rows.is_empty()) {
             (true, true) => "Save recipe",
             (true, false) => "Save both",
-            _ => "Add to diary",
+            _ => "Add to note",
         };
-        col()
-            .flex_1()
-            .min_h_0()
-            .child(list)
-            .child(footer(cx, title, Action::Next))
+        let mut body = col().flex_1().min_h_0().child(list);
+        if !self.draft.rows.is_empty() {
+            if let Ok(draft) = self.reviewed(cx) {
+                let mut sum = Total::default();
+                for e in &draft.rows {
+                    sum.add(e);
+                }
+                body = body.child(total_line(sum, true)).child(
+                    small().child("Click a number to edit, or a food to change its portion."),
+                );
+            } else {
+                body = body.child(
+                    small()
+                        .text_color(rgb(palette().rust))
+                        .child("Enter a positive number or zero."),
+                );
+            }
+        }
+        body.when(!self.transcript.is_empty(), |d| {
+            d.child(
+                row()
+                    .flex_none()
+                    .justify_between()
+                    .child(link(cx, "Revise transcript", Action::ChangeText))
+                    .when(!self.recipe, |r| {
+                        r.child(link(cx, "Follow up", Action::Revise))
+                    }),
+            )
+        })
+        .child(footer(cx, title, Action::Next))
     }
     fn editor(&self, cx: &Context<Self>) -> Div {
         let entry = self.editing.as_ref().unwrap();
@@ -445,7 +766,7 @@ impl Notebook {
             } else {
                 "Remove from draft"
             };
-            list = list.child(link(cx, text, Action::Delete).text_color(rgb(RUST)));
+            list = list.child(link(cx, text, Action::Delete).text_color(rgb(palette().rust)));
         }
         col().flex_1().min_h_0().child(list).child(footer(
             cx,
@@ -460,7 +781,8 @@ impl Notebook {
 }
 
 impl Render for Notebook {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.appearance.apply(w);
         let mut date = self.day.format("%a, %B %-d").to_string();
         let (title, role) = match self.page {
             Page::Note => (
@@ -469,7 +791,9 @@ impl Render for Notebook {
                 } else {
                     self.day.format("%b %-d").to_string()
                 },
-                if !self.diary.on(self.day).is_empty() {
+                if self.can_undo() {
+                    "saved"
+                } else if !self.diary.on(self.day).is_empty() {
                     ""
                 } else {
                     "chef"
@@ -479,6 +803,10 @@ impl Render for Notebook {
                 date = format!("Last {} days", self.period);
                 ("Past".into(), "")
             }
+            Page::Settings => ("Settings".into(), ""),
+            Page::Batch => ("Recipe".into(), "chef"),
+            Page::Ingredient => ("Ingredient".into(), "chef"),
+            Page::Reply => ("Follow up".into(), "listen"),
             Page::Book => ("Recipes".into(), "chef"),
             Page::Portion => ("Portion".into(), "chef"),
             Page::Compose if self.recording.is_some() => ("Listening…".into(), "listen"),
@@ -499,13 +827,50 @@ impl Render for Notebook {
         };
         let mut head = heading(date, title, role, self.page == Page::Note);
         if self.page == Page::Note {
-            head = head.child(tap(cx, "sync", Action::Refresh).p_1().child(icon(
-                "sync",
-                if self.syncing { BLUE } else { MUTED },
-                19.,
-            )));
+            head = head.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        tap(cx, "settings", Action::Settings)
+                            .text_color(rgb(palette().muted))
+                            .font_family("Adwaita Sans")
+                            .text_size(px(20.))
+                            .child("⚙"),
+                    )
+                    .child(tap(cx, "sync", Action::Refresh).p_1().child(icon(
+                        "sync",
+                        if self.syncing {
+                            palette().blue
+                        } else {
+                            palette().muted
+                        },
+                        19.,
+                    ))),
+            );
         }
         let body = match self.page {
+            Page::Settings => col()
+                .flex_1()
+                .child(caption().child("APPEARANCE"))
+                .child(row().justify_between().children(
+                    [Appearance::Dark, Appearance::Light, Appearance::System].map(|mode| {
+                        link(cx, mode.label(), Action::Theme(mode))
+                            .when(self.appearance == mode, |d| {
+                                d.bg(rgb(palette().highlight)).rounded_md()
+                            })
+                    }),
+                ))
+                .child(
+                    small()
+                        .py_4()
+                        .child("Ctrl+D  Dictate     Ctrl+T  Type     Ctrl+N  Add manually"),
+                )
+                .child(link(cx, "Done", Action::Back)),
+            Page::Batch | Page::Ingredient => self.recipe_editor(cx),
+            Page::Reply => self.reply(cx),
             Page::Note => self.note(cx),
             Page::Past => self.history(cx),
             Page::Book => self.book(cx),
@@ -521,7 +886,12 @@ impl Render for Notebook {
             .py(px(14.))
             .child(head);
         if let Some(busy) = self.busy {
-            page = page.child(written(19.).py_2().text_color(rgb(BLUE)).child(busy));
+            page = page.child(
+                written(19.)
+                    .py_2()
+                    .text_color(rgb(palette().blue))
+                    .child(busy),
+            );
         } else if let Some(message) = self
             .notice
             .as_ref()
@@ -531,9 +901,9 @@ impl Render for Notebook {
                 small()
                     .py_2()
                     .text_color(rgb(if message.starts_with("Saved ") {
-                        BLUE
+                        palette().blue
                     } else {
-                        RUST
+                        palette().rust
                     }))
                     .child(message.clone()),
             );
@@ -542,10 +912,10 @@ impl Render for Notebook {
             .size_full()
             .flex()
             .justify_center()
-            .bg(rgb(PAPER))
-            .text_color(rgb(INK))
-            .font_family("Adwaita Sans")
-            .text_size(px(16.))
+            .bg(rgb(palette().paper))
+            .text_color(rgb(palette().ink))
+            .font_family("Carry Gram Soft")
+            .text_size(px(17.5))
             .line_height(px(22.))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))

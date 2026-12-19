@@ -2,18 +2,97 @@ use crate::diary::{Entry, Total, number};
 use gpui::{prelude::*, *};
 use std::borrow::Cow;
 
-pub const PAPER: u32 = 0xfffcf4;
-pub const INK: u32 = 0x29261f;
-pub const BLUE: u32 = 0x2954cc;
-pub const RUST: u32 = 0xbf4d2e;
-pub const MUTED: u32 = 0x6e6b63;
-pub const RULE: u32 = 0xd9dfe0;
+#[derive(Clone, Copy, PartialEq)]
+pub enum Appearance {
+    Dark,
+    Light,
+    System,
+}
+
+impl Appearance {
+    pub fn load() -> Self {
+        let value = std::env::home_dir()
+            .and_then(|p| std::fs::read_to_string(p.join(".local/state/carry/appearance")).ok());
+        match value.as_deref() {
+            Some("Light") => Self::Light,
+            Some("System") => Self::System,
+            _ => Self::Dark,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Dark => "Dark",
+            Self::Light => "Light",
+            Self::System => "System",
+        }
+    }
+    pub fn save(self) -> anyhow::Result<()> {
+        let dir = std::env::home_dir()
+            .ok_or_else(|| anyhow::anyhow!("Missing home directory"))?
+            .join(".local/state/carry");
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(dir.join("appearance"), self.label())?;
+        Ok(())
+    }
+    pub fn apply(self, w: &Window) {
+        let dark = self == Self::Dark
+            || (self == Self::System
+                && matches!(
+                    w.appearance(),
+                    WindowAppearance::Dark | WindowAppearance::VibrantDark
+                ));
+        DARK.set(dark);
+    }
+}
+
+// Carry has one window. Fields render separately on the same UI thread.
+thread_local! { static DARK: std::cell::Cell<bool> = const { std::cell::Cell::new(true) }; }
+pub struct Palette {
+    pub paper: u32,
+    pub ink: u32,
+    pub blue: u32,
+    pub rust: u32,
+    pub muted: u32,
+    pub rule: u32,
+    pub highlight: u32,
+    pub selection: u32,
+}
+pub fn palette() -> Palette {
+    if DARK.get() {
+        Palette {
+            paper: 0x16181f,
+            ink: 0xf7f2e6,
+            blue: 0x8fbaff,
+            rust: 0xff9e75,
+            muted: 0xb8b5ad,
+            rule: 0x454d5c,
+            highlight: 0x3f331b,
+            selection: 0x334f79,
+        }
+    } else {
+        Palette {
+            paper: 0xfffcf4,
+            ink: 0x29261f,
+            blue: 0x2954cc,
+            rust: 0xbf4d2e,
+            muted: 0x6e6b63,
+            rule: 0xd4dbe0,
+            highlight: 0xffedb2,
+            selection: 0xcdddff,
+        }
+    }
+}
 
 // The same pen paths as NotebookIcon.swift and Gram.swift, over the original PNG.
 pub struct Artwork;
 impl AssetSource for Artwork {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
         let (view, stroke, paths) = match path {
+            "GramDark.png" => {
+                return Ok(Some(Cow::Borrowed(include_bytes!(
+                    "../../iphone/GramDark.png"
+                ))));
+            }
             "Gram.png" => return Ok(Some(Cow::Borrowed(include_bytes!("../../iphone/Gram.png")))),
             "page" => (
                 24,
@@ -29,6 +108,11 @@ impl AssetSource for Artwork {
                 24,
                 1.8,
                 r#"<rect x='8' y='2' width='8' height='13' rx='4'/><path d='M8 7h2M8 10h2M4.5 11C4.5 21 19.5 21 19.5 11M12 19v3M8 22h8M2 5l2 1.5M20 6.5l2 -1.5'/>"#,
+            ),
+            "pencil-dark" => (
+                24,
+                1.8,
+                r#"<path fill='#ffcf5c' stroke='#ffcf5c' d='M2.5 20.5l2 -6 12 -12 4.5 4.5 -12 12Z'/><path stroke='#16181f' d='M4.5 14.5L9 19M14 5l4.5 4.5'/><path stroke='#b8b5ad' d='M12 21l9 -.5'/>"#,
             ),
             "pencil" => (
                 24,
@@ -48,7 +132,12 @@ impl AssetSource for Artwork {
             "chef" => (
                 460,
                 11.,
-                r#"<path fill='#fffcf4' stroke='#322c25' d='M178 143L174 98C115 61 169 0 222 35C243 -2 304 3 320 42C377 22 394 94 344 112L334 154C294 132 222 123 178 143ZM176 113C223 93 296 103 341 125'/>"#,
+                r#"<path fill='#fffcf4' stroke='#322c25' d='M154 149V104C96 83 131 1 207 35C235 -3 307 7 325 48C393 17 440 108 389 130L382 172C324 143 214 129 154 149ZM154 117Q254 96 387 141'/>"#,
+            ),
+            "saved" => (
+                460,
+                11.,
+                r#"<g stroke='#322c25' stroke-width='8'><ellipse cx='195' cy='195' rx='13' ry='16' fill='#f0e6d4' stroke='none'/><ellipse cx='278' cy='205' rx='13' ry='16' fill='#f0e6d4' stroke='none'/><path d='M185 198Q195 185 205 199M268 208Q278 195 288 209'/></g><path stroke='#49b687' d='M368 103l16 16 31 -36'/>"#,
             ),
             "review" => (
                 460,
@@ -70,6 +159,10 @@ impl AssetSource for Artwork {
     }
 }
 
+pub fn pencil() -> impl IntoElement {
+    img(if DARK.get() { "pencil-dark" } else { "pencil" }).size(px(21.))
+}
+
 pub fn icon(name: &'static str, color: u32, side: f32) -> impl IntoElement {
     svg().path(name).size(px(side)).text_color(rgb(color))
 }
@@ -81,7 +174,8 @@ pub fn col() -> Div {
 }
 pub fn written(size: f32) -> Div {
     div()
-        .font_family("Liberation Serif")
+        .font_family("Carry Pantry")
+        .font_weight(FontWeight::BOLD)
         .text_size(px(size))
         .line_height(px(size * 1.15))
 }
@@ -89,13 +183,13 @@ pub fn small() -> Div {
     div()
         .text_size(px(14.))
         .line_height(px(20.))
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
 }
 pub fn caption() -> Div {
     div()
         .text_size(px(12.))
         .font_weight(FontWeight::SEMIBOLD)
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
 }
 
 pub fn heading(date: String, title: String, role: &'static str, sync: bool) -> Div {
@@ -111,7 +205,7 @@ pub fn heading(date: String, title: String, role: &'static str, sync: bool) -> D
                 .left_0()
                 .right(px(if sync { 134. } else { 99. }))
                 .h(px(2.))
-                .bg(rgb(BLUE))
+                .bg(rgb(palette().blue))
                 .rounded_full(),
         )
         .child(
@@ -121,7 +215,7 @@ pub fn heading(date: String, title: String, role: &'static str, sync: bool) -> D
                 .pb(px(10.))
                 .child(small().truncate().child(date))
                 .child(
-                    written(if title.len() > 9 { 38. } else { 52. })
+                    written(if title.len() > 7 { 36. } else { 50. })
                         .truncate()
                         .child(title),
                 ),
@@ -132,7 +226,24 @@ pub fn heading(date: String, title: String, role: &'static str, sync: bool) -> D
                 .w(px(110.))
                 .h(px(96.))
                 .flex_none()
-                .child(img("Gram.png").size_full())
+                .child(
+                    img(if DARK.get() {
+                        "GramDark.png"
+                    } else {
+                        "Gram.png"
+                    })
+                    .size_full(),
+                )
+                .when(matches!(role, "saved" | "chef"), |d| {
+                    d.child(
+                        div()
+                            .absolute()
+                            .left(px(87.))
+                            .top(px(18.))
+                            .size(px(14.))
+                            .bg(rgb(palette().paper)),
+                    )
+                })
                 .when(!role.is_empty(), |d| {
                     d.child(img(role).absolute().inset_0().size_full())
                 }),
@@ -152,19 +263,19 @@ pub fn labels(first: &'static str) -> Div {
         .h(px(38.))
         .flex_none()
         .border_b_1()
-        .border_color(rgb(0xaaa9a2))
+        .border_color(rgb(palette().rule))
         .text_size(px(12.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(caption().flex_1().child(first))
-        .child(numeric("KCAL".into(), BLUE))
-        .child(numeric("PROTEIN".into(), RUST))
+        .child(numeric("KCAL".into(), palette().blue))
+        .child(numeric("PROTEIN".into(), palette().rust))
 }
 pub fn line(name: String, note: String, t: Total) -> Div {
     row()
         .min_h(px(49.))
         .py(px(6.))
         .border_b_1()
-        .border_color(rgb(RULE))
+        .border_color(rgb(palette().rule))
         .child(
             col()
                 .flex_1()
@@ -174,8 +285,8 @@ pub fn line(name: String, note: String, t: Total) -> Div {
                     d.child(small().truncate().child(note))
                 }),
         )
-        .child(numeric(number(t.calories), 0x514f48))
-        .child(numeric(format!("{}g", number(t.protein)), 0x514f48))
+        .child(numeric(number(t.calories), palette().ink))
+        .child(numeric(format!("{}g", number(t.protein)), palette().ink))
 }
 pub fn food(e: &Entry) -> Div {
     let (name, note) = match e.name.split_once(" · ") {
@@ -198,21 +309,31 @@ pub fn food(e: &Entry) -> Div {
     )
 }
 pub fn total(t: Total) -> Div {
+    total_line(t, false)
+}
+pub fn total_line(t: Total, highlight: bool) -> Div {
     row()
         .h(px(59.))
         .flex_none()
         .border_t_1()
-        .border_color(rgb(0x56544e))
+        .border_color(rgb(palette().muted))
         .text_size(px(19.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(
             written(29.)
-                .font_weight(FontWeight::NORMAL)
+                .font_weight(FontWeight::BOLD)
                 .flex_1()
                 .child("Total"),
         )
-        .child(numeric(number(t.calories), BLUE))
-        .child(numeric(format!("{}g", number(t.protein)), RUST))
+        .child(
+            row()
+                .w(px(170.))
+                .flex_none()
+                .py_1()
+                .when(highlight, |d| d.bg(rgb(palette().highlight)))
+                .child(numeric(number(t.calories), palette().blue))
+                .child(numeric(format!("{}g", number(t.protein)), palette().rust)),
+        )
 }
 pub fn scroll(id: &'static str) -> Stateful<Div> {
     col()

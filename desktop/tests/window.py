@@ -18,7 +18,7 @@ logs = [dict(id=str(uuid.uuid4()), datetime=now.isoformat(), diary_day=day, name
     ("Eggs · 2 large", 144, 12.6), ("Sourdough toast · 1 slice", 95, 4), ("Greek yogurt · 170 g", 110, 17)]]
 batch = dict(id=str(uuid.uuid4()), name="Pea soup", variant="", weight_g=800,
              ingredients=[dict(name="Peas", grams=400, basis_g=100, calories=80, protein_g=5)])
-recipes = []
+recipes, lookups = [], []
 plans = [str(uuid.uuid4()) for _ in range(3)]
 requests, applied, refreshes = [], [], []
 question = 'How many grams of pea soup?'
@@ -39,6 +39,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/check-recipe':
+            item = data['ingredients'][0]
+            lookups.append(item['name'])
+            item.update(calories=80, protein_g=5, source='https://example.org/peas')
+            return self.reply(data)
         if self.path == '/interpret':
             if data['recipe']:
                 assert data == {'recipe': True, 'text': 'Pea soup'}
@@ -47,6 +52,8 @@ class Handler(BaseHTTPRequestHandler):
             assert data['voice'] and data['timezone'] and data['day'] == data['today'] == day
             requests.append(text)
             plan = dict(lines=[], destructive=False)
+            if text == 'Banana':
+                return self.reply(dict(foods=[dict(name='Banana', calories=95, protein=1.3)], portions=[]))
             if text == 'Pea soup':
                 plan.update(question=question)
             elif text == reply:
@@ -125,6 +132,10 @@ fi''')]:
         x('windowmove', window, '0', '0')
         x('windowfocus', window)
         shot('note')
+        click(444, 51)
+        shot('settings')
+        x('key', 'Escape')
+        time.sleep(.2)
         x('key', 'ctrl+n')
         time.sleep(.25)
         for item in ['Banana', '105', '1.3']:
@@ -134,8 +145,38 @@ fi''')]:
         x('key', 'Return')
         shot('added')
         assert len(logs) == 4 and logs[-1]['name'] == 'Banana' and logs[-1]['protein'] == 1.3, logs
+        x('key', 'ctrl+z')
+        shot('undone')
+        assert len(logs) == 3
+        x('key', 'ctrl+t')
+        time.sleep(.2)
+        x('type', 'Banana')
+        x('key', 'Return')
+        shot('meal')
+        click(326, 184)
+        x('key', 'ctrl+a')
+        x('type', '105')
+        shot('corrected')
+        x('key', 'Return')
+        time.sleep(.5)
+        assert len(logs) == 4 and logs[-1]['calories'] == 105
         click(410, 604)
         shot('book')
+        click(230, 605)
+        shot('new-batch')
+        x('type', 'Soup')
+        click(73, 358)
+        shot('ingredient')
+        x('type', 'Peas')
+        x('key', 'Tab')
+        x('type', '400')
+        click(78, 503)
+        shot('lookup')
+        x('key', 'Return')
+        shot('ingredient-added')
+        assert lookups == ['Peas']
+        x('key', 'Escape')
+        time.sleep(.3)
         click(230, 660)
         shot('listening')
         click(290, 660)
@@ -145,7 +186,7 @@ fi''')]:
         time.sleep(.4)
         assert len(recipes) == 1 and len(logs) == 4
         click(400, 604)
-        click(100, 151)
+        click(100, 197)
         x('type', '1/4')
         shot('portion')
         x('key', 'Return')
@@ -162,7 +203,7 @@ fi''')]:
         time.sleep(.4)
         x('key', 'Return')
         shot('question')
-        assert requests == ['Pea soup']
+        assert requests[-1] == 'Pea soup'
         x('type', '200 g')
         x('key', 'Return')
         shot('proposal')
@@ -197,8 +238,15 @@ fi''')]:
         x('key', 'Escape')
         time.sleep(.2)
         assert applied == plans[1:] and len(logs) == 4
+        for ago, kcal in [(1, 1400), (3, 1800), (4, 1600)]:
+            logs.append(dict(logs[0], id=str(uuid.uuid4()), calories=kcal, protein=kcal/10,
+                             diary_day=str(dt.date.fromisoformat(day) - dt.timedelta(days=ago))))
+        x('key', 'ctrl+r')
+        time.sleep(.4)
         click(420, 660)
         shot('past')
+        click(421, 182)
+        shot('protein')
         x('key', 'ctrl+q')
         assert proc.wait(timeout=4) == 0
     finally:

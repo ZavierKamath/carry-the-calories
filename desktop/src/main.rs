@@ -32,6 +32,19 @@ fn run(mode: Option<&str>) -> anyhow::Result<()> {
             gpui_platform::application()
                 .with_assets(paper::Artwork)
                 .run(move |cx: &mut App| {
+                    cx.text_system()
+                        .add_fonts(vec![
+                            std::borrow::Cow::Borrowed(include_bytes!(
+                                "../../iphone/Fonts/CarryGramSoft-Regular.ttf"
+                            )),
+                            std::borrow::Cow::Borrowed(include_bytes!(
+                                "../../iphone/Fonts/CarryGramSoft-Bold.ttf"
+                            )),
+                            std::borrow::Cow::Borrowed(include_bytes!(
+                                "../../iphone/Fonts/CarryPantry-Bold.ttf"
+                            )),
+                        ])
+                        .expect("bundled notebook fonts");
                     cx.on_window_closed(|cx, _| cx.quit()).detach();
                     let bounds = Bounds::centered(None, size(px(480.), px(715.)), cx);
                     let options = WindowOptions {

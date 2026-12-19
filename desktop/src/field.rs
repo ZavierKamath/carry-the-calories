@@ -1,3 +1,4 @@
+use crate::paper::palette;
 use gpui::{
     App, Bounds, ClipboardItem, Context, ElementInputHandler, Entity, EntityInputHandler,
     FocusHandle, HighlightStyle, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels,
@@ -12,6 +13,7 @@ use unicode_segmentation::UnicodeSegmentation;
 pub struct Field {
     pub focus: FocusHandle,
     pub text: String,
+    pub numeric: bool,
     hint: &'static str,
     anchor: usize,
     cursor: usize,
@@ -37,6 +39,7 @@ impl Field {
             cursor: text.len(),
             anchor: text.len(),
             text,
+            numeric: false,
             hint,
             mark: None,
             layout: None,
@@ -230,7 +233,7 @@ impl Render for Field {
             text = text.with_highlights([(
                 selection,
                 HighlightStyle {
-                    background_color: Some(rgb(0xcdddff).into()),
+                    background_color: Some(rgb(palette().selection).into()),
                     ..Default::default()
                 },
             )]);
@@ -246,15 +249,25 @@ impl Render for Field {
             .px(px(4.))
             .cursor_text()
             .border_b_1()
-            .border_color(rgb(if active { 0x2954cc } else { 0xbab9b4 }))
+            .border_color(rgb(if active {
+                palette().blue
+            } else {
+                palette().rule
+            }))
             .track_focus(&focus)
-            .text_size(px(17.))
+            .text_size(px(if self.numeric { 16. } else { 17. }))
             .line_height(px(24.))
-            .when(self.text.is_empty(), |d| d.text_color(rgb(0x827e75)))
+            .when(self.text.is_empty(), |d| d.text_color(rgb(palette().muted)))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|s, e: &MouseDownEvent, w, cx| {
+                    let select_all = s.numeric && !s.focus.is_focused(w);
                     w.focus(&s.focus, cx);
+                    if select_all {
+                        s.anchor = 0;
+                        s.select(s.text.len(), true, w, cx);
+                        return;
+                    }
                     s.select(s.index(e.position), e.modifiers.shift, w, cx);
                 }),
             )
@@ -275,7 +288,7 @@ impl Render for Field {
                         {
                             w.paint_quad(fill(
                                 Bounds::new(p, size(px(1.5), layout.line_height())),
-                                rgb(0x2954cc),
+                                rgb(palette().blue),
                             ));
                         }
                     },
