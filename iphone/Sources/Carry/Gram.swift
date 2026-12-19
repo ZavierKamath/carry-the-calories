@@ -126,7 +126,12 @@ struct PencilLine: View {
   var corrected = false
   var hideGram = false
   var compactReview = false
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var still
+  // The curl is part of Gram's artwork. Match its ink where the underline meets it.
+  private var lineColor: Color {
+    colorScheme == .dark ? .pencil : Color(red: 50 / 255, green: 90 / 255, blue: 197 / 255)
+  }
   @State private var working = false
   @State private var writing = false
   private var width: CGFloat { compactReview ? 66 : role == .review ? 86 : 100 }
@@ -160,7 +165,7 @@ struct PencilLine: View {
           }
         }
         if transcript != nil { p.addLine(to: CGPoint(x: end + 2, y: y)) }
-      }.stroke(Color.pencil, style: StrokeStyle(lineWidth: 2.3, lineCap: .round, lineJoin: .round))
+      }.stroke(lineColor, style: StrokeStyle(lineWidth: 2.3, lineCap: .round, lineJoin: .round))
       Gram(saved: saved, role: role, corrected: corrected).frame(width: width)
         .opacity(hideGram ? 0 : 1)
         .rotationEffect(.degrees(!still && corrected ? -12 : 0), anchor: nib)
