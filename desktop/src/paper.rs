@@ -199,14 +199,30 @@ pub fn heading(date: String, title: String, role: &'static str, sync: bool) -> D
         .flex_none()
         .gap_2()
         .child(
-            div()
-                .absolute()
-                .bottom(px(13.))
-                .left_0()
-                .right(px(if sync { 134. } else { 99. }))
-                .h(px(2.))
-                .bg(rgb(palette().blue))
-                .rounded_full(),
+            // The curl is baked into Gram's artwork, at (55, 360) on its 460 × 400 canvas.
+            canvas(
+                |_, _, _| (),
+                |bounds, _, w, _| {
+                    let end = bounds.bottom_right() - point(px(0.), px(3.));
+                    let mut line = PathBuilder::stroke(px(2.3));
+                    line.move_to(point(bounds.left() + px(1.), end.y + px(2.)));
+                    line.curve_to(
+                        end,
+                        point(bounds.left() + bounds.size.width * 0.45, end.y - px(5.)),
+                    );
+                    if let Ok(path) = line.build() {
+                        w.paint_path(
+                            path,
+                            rgb(if DARK.get() { palette().blue } else { 0x325ac5 }),
+                        );
+                    }
+                },
+            )
+            .absolute()
+            .bottom(px(12.6))
+            .left_0()
+            .right(px(if sync { 132. } else { 97. }))
+            .h(px(10.)),
         )
         .child(
             col()
