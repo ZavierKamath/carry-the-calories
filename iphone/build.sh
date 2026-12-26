@@ -55,4 +55,9 @@ python "$HOME/Code/omarchy-apple-dev/tools/appintentsmeta.py" \
   --ssu-resources "$sdk.SiriSSUKitModel" \
   --const-values .build/out/Intermediates.noindex/Carry.build/Release-iphoneos/Carry-t.build/Objects-normal/arm64/*.swiftconstvalues
 python check-shortcuts.py
-if [[ ${1:-build} == run ]]; then xtool install --usb "$app" </dev/null; fi
+if [[ ${1:-build} == run ]]; then
+  # xtool before 1.26 signs through a server that rejects saved logins (xtool-org/xtool#525).
+  signer="$HOME/.local/lib/xtool-1.26.0/squashfs-root/AppRun"
+  [[ -x $signer ]] || signer=xtool
+  "$signer" install --usb "$app" </dev/null
+fi

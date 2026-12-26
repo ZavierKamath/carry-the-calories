@@ -87,6 +87,7 @@ From `backend/`, `cargo test --release --locked --test photo -- --ignored` needs
 - The build reads the 64-character API token from Secret Service under `service carry-the-calories account phone`.
 - For the laptop fallback, run `cd backend && CARGO_PROFILE_DEV_DEBUG=0 cargo build --bin api && systemctl --user restart carry-calories` after server edits.
 - Run `iphone/build.sh run` from the project root with the iPhone plugged in to install or renew the free seven-day signature.
+  If provisioning fails with `X-Apple-I-MD-M not found`, extract the official [xtool 1.26.0 AppImage](https://github.com/xtool-org/xtool/releases/tag/1.26.0) into `~/.local/lib/xtool-1.26.0`. The script signs with it when present and still builds with the pinned xtool. That version identifies the computer to Apple through `ani.sidestore.io`.
 - `systemctl --user status carry-calories` checks the fallback server, which starts with the desktop session.
 - To record the installed app, unlock the iPhone and run `iphone/record.sh` from the project root.
   The showcase uses a synthetic breakfast recording, Apple on-device transcription, the configured API and a session-local Postgres table isolated from the personal diary.

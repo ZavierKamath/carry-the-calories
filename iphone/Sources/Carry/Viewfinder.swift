@@ -42,8 +42,10 @@ struct Viewfinder: View {
           Circle().fill(Color.white).frame(width: 58, height: 58)
           Circle().stroke(Color.white, lineWidth: 4).frame(width: 72, height: 72)
         }.shadow(color: .black.opacity(0.35), radius: 5)
-          .overlay(alignment: .trailing) { Prints(snaps: d.snaps, height: 74).offset(x: 140) }
           .padding(.bottom, 48)
+        Prints(snaps: d.snaps, height: 74)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.leading, 26).padding(.bottom, 50)
       }
       .contentShape(Rectangle())
       .onTapGesture { d.snap() }

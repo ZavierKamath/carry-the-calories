@@ -15,11 +15,12 @@ struct PanelTitle: View {
   var name: String
   var notebook = false
   var corrected = false
+  var role = GramRole.review
   var close: () -> Void
   var body: some View {
     HStack {
       if notebook {
-        PencilLine(role: .review, corrected: corrected, compactReview: true)
+        PencilLine(role: role, corrected: corrected, compactReview: true)
           .frame(height: 58)
           .overlay(alignment: .leading) {
             Text(name).font(.pantry(26)).minimumScaleFactor(0.6).lineLimit(1)
@@ -226,11 +227,11 @@ struct VoicePanel: View {
   private var prompt: String {
     if d.followingUp { return "Tell me what to change…" }
     if d.recipeMode { return "Name your dish and its ingredients, or tell me what changed…" }
-    if d.camera != nil { return "Say what you're eating. Tap above for a photo any time…" }
+    if d.camera != nil { return "Tell me what you're eating…" }
     return "Tell me what you ate, ask a question or change an entry…"
   }
   private var privacy: String {
-    if !d.snaps.isEmpty { return "Photos go to AI with your words and stay in your diary" }
+    if !d.snaps.isEmpty { return "Photos go to AI and stay in your diary" }
     return Diagnostics.audio && !d.api.demo
       ? "Audio & text saved for diagnostics" : "Only text leaves your phone"
   }
@@ -239,7 +240,10 @@ struct VoicePanel: View {
     let shooting = d.camera != nil
     let notebook = d.stage == .review && d.voice == nil && d.batch == nil
     VStack(spacing: 10) {
-      PanelTitle(name: title, notebook: notebook && typing == nil, corrected: correction != nil) {
+      PanelTitle(
+        name: title, notebook: shooting || (notebook && typing == nil),
+        corrected: correction != nil, role: shooting ? .listening : .review
+      ) {
         d.dismiss()
         d.notice = nil
       }
@@ -255,17 +259,24 @@ struct VoicePanel: View {
         Text("English dictation runs on your iPhone. The first use may need a download.").font(
           .gramLabel
         ).foregroundStyle(Color.muted)
+      } else if shooting {
+        // A fixed height, so the picture above never jumps while you aim.
+        ScrollView {
+          SpokenText(text: d.text.isEmpty ? prompt : d.text, snaps: d.snaps).font(.gram(20))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }.defaultScrollAnchor(d.text.isEmpty ? .top : .bottom).scrollIndicators(.hidden)
+          .frame(height: 78)
+        if d.draft.isEmpty {
+          Text("Tap the picture or press a volume button to take a photo.")
+            .font(.gramLabel).foregroundStyle(Color.muted).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).frame(height: 120)
+        }
       } else if d.stage != .review {
-        SpokenText(text: d.text.isEmpty ? prompt : d.text, snaps: d.snaps).font(
-          .gram(shooting ? 20 : 22)
-        )
-        .lineLimit(shooting ? 3 : 4).truncationMode(.head).frame(
-          maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        PencilLine(
-          transcript: d.text, checking: d.stage == .checking, role: .listening,
-          compactReview: shooting
-        )
-        .frame(height: shooting ? 56 : 90)
+        SpokenText(text: d.text.isEmpty ? prompt : d.text, snaps: d.snaps).font(.gram(22))
+          .lineLimit(4).truncationMode(.head).frame(
+            maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        PencilLine(transcript: d.text, checking: d.stage == .checking, role: .listening)
+          .frame(height: 90)
       } else if typing == nil && !notebook {
         PencilLine(role: .chef, corrected: correction != nil)
           .frame(height: 82)
@@ -316,6 +327,7 @@ struct VoicePanel: View {
             .frame(
               maxHeight: rowHeight * CGFloat(min(visibleRows, d.draft.count))
             )
+            .frame(height: shooting ? rowHeight * 3 : nil, alignment: .top)
             .onChange(of: typing) { _, field in
               if let field { proxy.scrollTo(field.id, anchor: .center) } else { invalid = false }
             }
