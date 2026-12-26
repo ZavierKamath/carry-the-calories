@@ -77,7 +77,7 @@ Carry keeps the photos of meals you save. The first row of the meal shows a smal
 
 Each photo is a preview frame at up to 1024 pixels, so there is no shutter sound. The phone uploads it while you talk. Luna lists the foods for the live rows, and the Terra pass after Finish reads the photos with the transcript, where `[photo 1]` marks the word you were on. Startup creates the RLS-enabled `carry_photos` table. Diagnostics record photo sizes and AI replies, not the pictures. See `backend/experiments/README.md` for the measurements behind this.
 
-From `backend/`, `cargo test --release --locked --test photo -- --ignored` needs `CTC_BIND`, `CTC_TOKEN` and `CTC_PHOTO`, a JPEG of a plate with vegetables. To check the flow on a phone without the camera or mic, copy `photo.jpg` and `photo.m4a` into the app's Documents and launch it with `--showcase --photos`.
+From `backend/`, `cargo test --release --locked --test photo -- --ignored` needs `CTC_BIND`, `CTC_TOKEN` and `CTC_PHOTO`, a JPEG of a plate with vegetables. To check the flow on a phone without the camera or mic, copy `photo.jpg` and `photo.m4a` into the app's Documents and launch it with `--showcase --photos`. After changing how sound or pictures are captured, launch it with `--showcase --live` and play speech near the phone: that uses the real mic and camera, which the sample files skip.
 
 ## Personal build on Linux
 

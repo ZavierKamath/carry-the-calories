@@ -94,13 +94,14 @@ import Speech
       guard let device = AVCaptureDevice.default(for: .audio) else {
         throw Problem("No microphone available.")
       }
-      // One session for both: a second would interrupt the microphone.
-      let session = AVCaptureSession()
       let allowed = photos ? await Camera.allowed() : false
-      let provider = try await CaptureInputSequenceProvider.provider(
-        from: device, in: session, compatibleWith: [transcriber])
+      // This connects the microphone. provider(from:in:) leaves that to the caller.
+      let provider = try await CaptureInputSequenceProvider.providerWithSession(
+        from: device, compatibleWith: [transcriber])
       guard !cancelled else { throw CancellationError() }
       capture = provider
+      // The camera joins the same session: a second would interrupt the microphone.
+      let session = provider.captureSession
       microphone = session
       if allowed {
         camera = Camera(joining: session)

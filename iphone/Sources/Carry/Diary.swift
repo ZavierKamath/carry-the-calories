@@ -530,6 +530,7 @@ enum DictationSource { case mainMic, recipe }
       mic.heard = { [weak self] ms in
         guard let self, session == current else { return }
         api.event("\(camera == nil ? "mic" : "camera").ready.\(ms)")
+        notice = nil
       }
       try await mic.prepare(sample: sample, photos: photos) { [weak self] words in
         guard let self, session == current else { return }
@@ -543,6 +544,12 @@ enum DictationSource { case mainMic, recipe }
       guard session == current else { return }
       camera = mic.camera
       stage = .listening
+      Task {
+        try? await Task.sleep(for: .seconds(3))
+        guard session == current, stage == .listening, mic.moment == nil else { return }
+        api.event("mic.silent")
+        notice = "No sound is coming from the microphone. Close this and try again."
+      }
       if followingUp { return }
       tick = Task { [weak self] in
         while !Task.isCancelled {

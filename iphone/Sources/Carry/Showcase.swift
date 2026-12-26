@@ -68,8 +68,9 @@ import SwiftUI
 }
 
 // `--showcase --photos` replaces the camera and microphone with files copied into Documents,
-// to check the photo flow on a phone nobody is holding.
+// to check the photo flow on a phone nobody is holding. `--showcase --live` uses the real ones.
 @MainActor enum Showcase {
+  static let live = ProcessInfo.processInfo.arguments.contains("--live")
   static let photos = ProcessInfo.processInfo.arguments.contains("--photos")
   private static func file(_ name: String) -> URL? {
     let url = WindowCapture.directory.appendingPathComponent(name)
@@ -127,17 +128,23 @@ extension Diary {
       movie = capture
       await wait(1.4)
       mark("Starting speech")
-      let meal = Task { await begin(sample: true) }
+      let meal = Task { await begin(sample: !Showcase.live) }
       await wait(0.05)
       while stage == .preparing { await wait(0.02) }
       let offset = capture.elapsed
       mark("Dictation \(offset)")
-      if Showcase.photos {
+      if Showcase.photos || Showcase.live {
         await wait(2.2)
         snap()
       }
       await meal.value
-      guard stage == .review else { throw Problem(notice ?? "No review") }
+      var heard = ""
+      if Showcase.live {
+        await wait(9)
+        heard = " photos \(snaps.count) heard \(text)"
+        await finish()
+      }
+      guard stage == .review else { throw Problem((notice ?? "No review") + heard) }
       await wait(2.5)
       await commitDraft()
       guard stage == .idle else { throw Problem(notice ?? "Save failed") }
@@ -152,7 +159,7 @@ extension Diary {
       withAnimation { select(date(0)) }
       await wait(1.8)
       await capture.finish()
-      mark("Complete \(offset) \(capture.elapsed)")
+      mark("Complete \(offset) \(capture.elapsed)\(heard)")
     } catch {
       await movie?.finish()
       notice = error.localizedDescription
