@@ -12,6 +12,7 @@ use std::{env, time::Duration};
 use uuid::Uuid;
 mod ai;
 mod debug;
+mod photo;
 mod recipes;
 mod voice;
 
@@ -39,7 +40,7 @@ async fn list(State(db): State<PgPool>) -> Result<Json<Vec<Log>>, Error> {
     .map_err(db_error)
 }
 async fn save(State(db): State<PgPool>, Json(rows): Json<Vec<Log>>) -> Result<StatusCode, Error> {
-    voice::store::save(db, rows, None, vec![], None).await
+    voice::store::save(db, rows, None, vec![], vec![], None).await
 }
 async fn remove(State(db): State<PgPool>, Path(id): Path<Uuid>) -> Result<StatusCode, Error> {
     voice::store::remove(db, id).await
@@ -50,6 +51,13 @@ fn diary(db: PgPool) -> Router {
         .route("/check-recipe", post(recipes::check))
         .route("/interpret", post(recipes::interpret))
         .route("/commit", post(recipes::commit))
+        .route("/photos", get(photo::list))
+        .route(
+            "/photo/{id}",
+            get(photo::show)
+                .post(photo::take)
+                .layer(DefaultBodyLimit::max(photo::LIMIT)),
+        )
         .route("/voice/apply", post(voice::store::apply))
         .layer(axum::Extension(voice::store::Reviews::default()))
         .route("/logs", get(list).put(save))
@@ -74,6 +82,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ALTER TABLE public.carry_voice ENABLE ROW LEVEL SECURITY;
     INSERT INTO public.carry_voice VALUES (true,'{}') ON CONFLICT DO NOTHING; COMMIT;")
         .execute(&db).await?;
+    sqlx::raw_sql(photo::TABLE).execute(&db).await?;
+    let photos = db.clone();
+    tokio::spawn(async move {
+        loop {
+            photo::sweep(&photos).await;
+            tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+        }
+    });
     // Session-local shadow table. The recording exercises real SQL without changing the user's diary.
     let demo = PgPoolOptions::new()
         .max_connections(1)
@@ -89,6 +105,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )
                 .execute(&mut *c)
                 .await?;
+                sqlx::query("CREATE TEMP TABLE carry_photos (LIKE public.carry_photos INCLUDING ALL)")
+                    .execute(&mut *c)
+                    .await?;
                 sqlx::query("CREATE TEMP TABLE carry_voice (LIKE public.carry_voice INCLUDING ALL)").execute(&mut *c).await?;
                 sqlx::query("INSERT INTO carry_voice VALUES (true,jsonb_build_object('revision',gen_random_uuid()))").execute(c).await?;
                 Ok(())

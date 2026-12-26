@@ -113,14 +113,19 @@ fn scaled(row: &Log, factor: f64, grams: Option<f64>) -> Result<Log, Error> {
     } else if factor != 1. {
         if let Some((_, amount)) = row.name.split_once(" · ") {
             let (qty, unit) = amount.split_once(' ').unwrap_or((amount, "each"));
+            // "~90 g" from a photo scales like a spoken weight, and stays a guess.
+            let guess = if unit == "g" { "~" } else { "" };
             let number = match qty {
                 "½" => Some(0.5),
                 "¼" => Some(0.25),
                 "⅓" => Some(1. / 3.),
-                _ => qty.parse::<f64>().ok(),
+                _ => qty.strip_prefix(guess).unwrap_or(qty).parse::<f64>().ok(),
             };
             if let Some(q) = number {
                 out.name = ai::label((base.into(), Some(q * factor), Some(unit.into())));
+                if qty.starts_with('~') {
+                    out.name = ai::guessed(out.name);
+                }
                 return Ok(out);
             }
         }

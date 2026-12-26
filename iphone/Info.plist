@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleVersion</key><string>19</string>
+<key>CFBundleVersion</key><string>20</string>
 <key>UIAppFonts</key><array>
   <string>CarryPantry-Bold.ttf</string>
   <string>CarryGramSoft-Regular.ttf</string>
@@ -9,6 +9,7 @@
 <key>CFBundleDisplayName</key><string>Carry the Calories</string>
 <key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Carry</string></dict></array>
 <key>NSMicrophoneUsageDescription</key><string>Describe what you ate. Speech is transcribed on this iPhone. With audio diagnostics enabled, recordings are saved privately for debugging.</string>
+<key>NSCameraUsageDescription</key><string>Take photos of your food while you describe it. Photos go to your private server and to AI to work out the meal.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Turn your food descriptions into an editable meal.</string>
 <key>NSLocalNetworkUsageDescription</key><string>Connect to your private calorie log over Tailscale.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>

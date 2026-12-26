@@ -1,0 +1,1172 @@
+{
+ "plate": {
+  "photos": [
+   "c2"
+  ],
+  "words": [
+   [
+    1.807,
+    "Okay,"
+   ],
+   [
+    2.024,
+    "so"
+   ],
+   [
+    2.209,
+    "for"
+   ],
+   [
+    2.501,
+    "dinner"
+   ],
+   [
+    2.664,
+    "I"
+   ],
+   [
+    2.839,
+    "had"
+   ],
+   [
+    3.067,
+    "this"
+   ],
+   [
+    3.337,
+    "plate"
+   ],
+   [
+    3.357,
+    "[photo 1]"
+   ],
+   [
+    3.873,
+    "it's"
+   ],
+   [
+    4.736,
+    "210"
+   ],
+   [
+    5.254,
+    "grams"
+   ],
+   [
+    5.477,
+    "of"
+   ],
+   [
+    5.854,
+    "chicken"
+   ],
+   [
+    6.371,
+    "thigh,"
+   ],
+   [
+    7.299,
+    "140"
+   ],
+   [
+    7.817,
+    "grams"
+   ],
+   [
+    8.04,
+    "of"
+   ],
+   [
+    8.262,
+    "the"
+   ],
+   [
+    8.614,
+    "lentil"
+   ],
+   [
+    9.08,
+    "rice,"
+   ],
+   [
+    9.38,
+    "and"
+   ],
+   [
+    9.654,
+    "then"
+   ],
+   [
+    9.903,
+    "the"
+   ],
+   [
+    10.446,
+    "veggies."
+   ],
+   [
+    11.049,
+    "I"
+   ],
+   [
+    11.277,
+    "only"
+   ],
+   [
+    11.505,
+    "ate"
+   ],
+   [
+    11.757,
+    "half"
+   ],
+   [
+    11.95,
+    "of"
+   ],
+   [
+    12.155,
+    "the"
+   ],
+   [
+    12.547,
+    "potatoes"
+   ],
+   [
+    13.07,
+    "though."
+   ]
+  ],
+  "marks": {
+   "1": 3.3573750000000007
+  },
+  "end": 13.21,
+  "events": [
+   [
+    3.76,
+    "rows",
+    3.31,
+    [],
+    0.46
+   ],
+   [
+    4.69,
+    "look",
+    1,
+    [
+     {
+      "food": "roasted chicken leg quarter",
+      "grams": 190,
+      "count": 1
+     },
+     {
+      "food": "rice and lentils",
+      "grams": 150,
+      "count": null
+     },
+     {
+      "food": "roasted potato and onion pieces",
+      "grams": 140,
+      "count": null
+     },
+     {
+      "food": "steamed broccoli florets",
+      "grams": 90,
+      "count": null
+     },
+     {
+      "food": "roasted green chili pepper",
+      "grams": 15,
+      "count": 1
+     }
+    ],
+    1.34
+   ],
+   [
+    5.71,
+    "rows",
+    4.81,
+    [
+     [
+      "roasted chicken leg quarter",
+      190,
+      "g",
+      true
+     ],
+     [
+      "rice and lentils",
+      150,
+      "g",
+      true
+     ],
+     [
+      "roasted potato and onion pieces",
+      140,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli floret",
+      90,
+      "g",
+      true
+     ],
+     [
+      "roasted green chili pepper",
+      15,
+      "g",
+      true
+     ]
+    ],
+    0.9
+   ],
+   [
+    7.56,
+    "rows",
+    6.31,
+    [
+     [
+      "chicken",
+      210,
+      "g",
+      false
+     ],
+     [
+      "rice and lentils",
+      150,
+      "g",
+      true
+     ],
+     [
+      "roasted potato and onion pieces",
+      140,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli florets",
+      90,
+      "g",
+      true
+     ],
+     [
+      "roasted green chili pepper",
+      15,
+      "g",
+      true
+     ]
+    ],
+    1.25
+   ],
+   [
+    9.18,
+    "rows",
+    7.81,
+    [
+     [
+      "chicken thigh",
+      210,
+      "g",
+      false
+     ],
+     [
+      "rice and lentils",
+      150,
+      "g",
+      true
+     ],
+     [
+      "roasted potato and onion pieces",
+      140,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli floret",
+      90,
+      "g",
+      true
+     ],
+     [
+      "roasted green chili pepper",
+      15,
+      "g",
+      true
+     ]
+    ],
+    1.37
+   ],
+   [
+    10.12,
+    "rows",
+    9.31,
+    [
+     [
+      "chicken thigh",
+      210,
+      "g",
+      false
+     ],
+     [
+      "lentil rice",
+      140,
+      "g",
+      false
+     ],
+     [
+      "roasted potato and onion piece",
+      140,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli floret",
+      90,
+      "g",
+      true
+     ],
+     [
+      "roasted green chili pepper",
+      15,
+      "g",
+      true
+     ]
+    ],
+    0.81
+   ],
+   [
+    11.68,
+    "rows",
+    10.81,
+    [
+     [
+      "chicken thigh",
+      210,
+      "g",
+      false
+     ],
+     [
+      "rice and lentils",
+      140,
+      "g",
+      false
+     ],
+     [
+      "roasted potato and onion pieces",
+      140,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli florets",
+      90,
+      "g",
+      true
+     ],
+     [
+      "roasted green chili pepper",
+      15,
+      "g",
+      true
+     ]
+    ],
+    0.87
+   ],
+   [
+    13.04,
+    "rows",
+    12.31,
+    [
+     [
+      "chicken thigh",
+      210,
+      "g",
+      false
+     ],
+     [
+      "lentil rice",
+      140,
+      "g",
+      false
+     ],
+     [
+      "roasted potato and onion pieces",
+      140,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli floret",
+      90,
+      "g",
+      true
+     ],
+     [
+      "roasted green chili pepper",
+      15,
+      "g",
+      true
+     ]
+    ],
+    0.74
+   ]
+  ],
+  "final_s": 3.73,
+  "nutrition_s": 1.24,
+  "foods": [
+   {
+    "kind": "food",
+    "name": "chicken thigh",
+    "amount": 210,
+    "unit": "g"
+   },
+   {
+    "kind": "food",
+    "name": "lentil rice",
+    "amount": 140,
+    "unit": "g"
+   },
+   {
+    "kind": "food",
+    "name": "broccoli",
+    "amount": 90,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted potatoes",
+    "amount": 65,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted onions",
+    "amount": 35,
+    "unit": "g",
+    "seen": true
+   }
+  ],
+  "rows": [
+   [
+    "chicken thigh",
+    210,
+    "g",
+    439,
+    54.6,
+    false
+   ],
+   [
+    "lentil rice",
+    140,
+    "g",
+    174,
+    6.3,
+    false
+   ],
+   [
+    "broccoli",
+    90,
+    "g",
+    31,
+    2.5,
+    true
+   ],
+   [
+    "roasted potatoes",
+    65,
+    "g",
+    97,
+    1.6,
+    true
+   ],
+   [
+    "roasted onions",
+    35,
+    "g",
+    18,
+    0.5,
+    true
+   ]
+  ],
+  "cost": 0.0035272999999999997
+ },
+ "label": {
+  "photos": [
+   "3075541071595",
+   "c3"
+  ],
+  "words": [
+   [
+    1.64,
+    "So"
+   ],
+   [
+    1.787,
+    "I"
+   ],
+   [
+    1.999,
+    "had"
+   ],
+   [
+    2.237,
+    "two"
+   ],
+   [
+    2.436,
+    "of"
+   ],
+   [
+    2.738,
+    "these"
+   ],
+   [
+    3.234,
+    "tortillas"
+   ],
+   [
+    3.321,
+    "[photo 1]"
+   ],
+   [
+    3.854,
+    "with"
+   ],
+   [
+    4.622,
+    "120"
+   ],
+   [
+    5.073,
+    "grams"
+   ],
+   [
+    5.263,
+    "of"
+   ],
+   [
+    5.583,
+    "chicken"
+   ],
+   [
+    5.795,
+    "in"
+   ],
+   [
+    6.148,
+    "them."
+   ],
+   [
+    7.003,
+    "And"
+   ],
+   [
+    7.237,
+    "then"
+   ],
+   [
+    7.678,
+    "everything"
+   ],
+   [
+    7.922,
+    "on"
+   ],
+   [
+    8.145,
+    "this"
+   ],
+   [
+    8.422,
+    "plate"
+   ],
+   [
+    8.444,
+    "[photo 2]"
+   ],
+   [
+    9.042,
+    "except"
+   ],
+   [
+    9.275,
+    "the"
+   ],
+   [
+    9.801,
+    "drumstick,"
+   ],
+   [
+    10.077,
+    "my"
+   ],
+   [
+    10.266,
+    "dad"
+   ],
+   [
+    10.466,
+    "ate"
+   ],
+   [
+    10.829,
+    "that."
+   ]
+  ],
+  "marks": {
+   "1": 3.3211250000000003,
+   "2": 8.444041666666665
+  },
+  "end": 10.93,
+  "events": [
+   [
+    3.56,
+    "rows",
+    3.14,
+    [],
+    0.42
+   ],
+   [
+    4.46,
+    "look",
+    1,
+    [
+     {
+      "label": "Mission Zero Net Carbs tortillas",
+      "serving": "3 tortillas",
+      "serving_grams": 54,
+      "calories": 110,
+      "protein": 7,
+      "container_calories": null,
+      "container_protein": null
+     }
+    ],
+    1.14
+   ],
+   [
+    5.16,
+    "rows",
+    4.64,
+    [
+     [
+      "tortilla",
+      2,
+      "each",
+      false
+     ]
+    ],
+    0.52
+   ],
+   [
+    6.68,
+    "rows",
+    6.14,
+    [
+     [
+      "tortilla",
+      2,
+      "each",
+      false
+     ],
+     [
+      "chicken",
+      120,
+      "g",
+      false
+     ]
+    ],
+    0.54
+   ],
+   [
+    8.35,
+    "rows",
+    7.64,
+    [
+     [
+      "tortilla",
+      2,
+      "each",
+      false
+     ],
+     [
+      "chicken",
+      120,
+      "g",
+      false
+     ]
+    ],
+    0.71
+   ],
+   [
+    9.72,
+    "rows",
+    9.14,
+    [
+     [
+      "tortilla",
+      2,
+      "each",
+      false
+     ],
+     [
+      "chicken",
+      120,
+      "g",
+      false
+     ]
+    ],
+    0.58
+   ],
+   [
+    9.79,
+    "look",
+    2,
+    [
+     {
+      "food": "roasted chicken drumstick",
+      "grams": 115,
+      "count": 1
+     },
+     {
+      "food": "green salad with lettuce, spinach, tomato, bell pepper, and onion",
+      "grams": 100,
+      "count": null
+     },
+     {
+      "food": "cooked white rice",
+      "grams": 85,
+      "count": null
+     },
+     {
+      "food": "roasted cauliflower",
+      "grams": 75,
+      "count": null
+     },
+     {
+      "food": "steamed broccoli",
+      "grams": 55,
+      "count": null
+     },
+     {
+      "food": "roasted potato cubes",
+      "grams": 45,
+      "count": null
+     },
+     {
+      "food": "roasted mushrooms and onions",
+      "grams": 40,
+      "count": null
+     }
+    ],
+    1.35
+   ],
+   [
+    11.64,
+    "rows",
+    10.64,
+    [
+     [
+      "low-carb tortilla",
+      2,
+      "each",
+      false
+     ],
+     [
+      "chicken",
+      120,
+      "g",
+      false
+     ],
+     [
+      "green salad with lettuce, spinach, tomato, bell pepper, and onion",
+      100,
+      "g",
+      true
+     ],
+     [
+      "cooked white rice",
+      85,
+      "g",
+      true
+     ],
+     [
+      "roasted cauliflower",
+      75,
+      "g",
+      true
+     ],
+     [
+      "steamed broccoli",
+      55,
+      "g",
+      true
+     ],
+     [
+      "roasted potato cube",
+      45,
+      "g",
+      true
+     ],
+     [
+      "roasted mushroom and onion",
+      40,
+      "g",
+      true
+     ]
+    ],
+    1.0
+   ]
+  ],
+  "final_s": 3.43,
+  "nutrition_s": 1.31,
+  "foods": [
+   {
+    "kind": "food",
+    "name": "Mission zero net carb tortillas",
+    "amount": 2,
+    "unit": "each",
+    "calories": 73.33,
+    "protein": 4.67
+   },
+   {
+    "kind": "food",
+    "name": "chicken",
+    "amount": 120,
+    "unit": "g"
+   },
+   {
+    "kind": "food",
+    "name": "broccoli",
+    "amount": 75,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "white rice",
+    "amount": 100,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted cauliflower",
+    "amount": 100,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted potatoes",
+    "amount": 70,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted mushrooms",
+    "amount": 40,
+    "unit": "g",
+    "seen": true
+   }
+  ],
+  "rows": [
+   [
+    "Mission zero net carb tortillas",
+    2,
+    "each",
+    73.33,
+    4.67,
+    false
+   ],
+   [
+    "chicken",
+    120,
+    "g",
+    198,
+    37.2,
+    false
+   ],
+   [
+    "broccoli",
+    75,
+    "g",
+    26,
+    2.1,
+    true
+   ],
+   [
+    "white rice",
+    100,
+    "g",
+    130,
+    2.7,
+    true
+   ],
+   [
+    "roasted cauliflower",
+    100,
+    "g",
+    40,
+    1.9,
+    true
+   ],
+   [
+    "roasted potatoes",
+    70,
+    "g",
+    105,
+    1.8,
+    true
+   ],
+   [
+    "roasted mushrooms",
+    40,
+    "g",
+    14,
+    1.2,
+    true
+   ]
+  ],
+  "cost": 0.00473359
+ },
+ "quiet": {
+  "photos": [
+   "c1"
+  ],
+  "words": [
+   [
+    2.6,
+    "[photo 1]"
+   ]
+  ],
+  "marks": {
+   "1": 2.6
+  },
+  "end": 2.6,
+  "events": [
+   [
+    3.81,
+    "look",
+    1,
+    [
+     {
+      "food": "roasted chicken thigh",
+      "grams": 130,
+      "count": 1
+     },
+     {
+      "food": "cooked rice",
+      "grams": 100,
+      "count": null
+     },
+     {
+      "food": "roasted potatoes",
+      "grams": 90,
+      "count": null
+     },
+     {
+      "food": "roasted cauliflower",
+      "grams": 75,
+      "count": null
+     },
+     {
+      "food": "broccoli florets",
+      "grams": 65,
+      "count": null
+     },
+     {
+      "food": "caramelized onions and almonds",
+      "grams": 55,
+      "count": null
+     }
+    ],
+    1.21
+   ]
+  ],
+  "final_s": 2.99,
+  "nutrition_s": 1.39,
+  "foods": [
+   {
+    "kind": "food",
+    "name": "roasted chicken thigh",
+    "amount": 120,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "cooked white rice",
+    "amount": 150,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted cauliflower",
+    "amount": 65,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "broccoli",
+    "amount": 65,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted potatoes",
+    "amount": 90,
+    "unit": "g",
+    "seen": true
+   },
+   {
+    "kind": "food",
+    "name": "roasted onions",
+    "amount": 35,
+    "unit": "g",
+    "seen": true
+   }
+  ],
+  "rows": [
+   [
+    "roasted chicken thigh",
+    120,
+    "g",
+    251,
+    31.2,
+    true
+   ],
+   [
+    "cooked white rice",
+    150,
+    "g",
+    195,
+    4.1,
+    true
+   ],
+   [
+    "roasted cauliflower",
+    65,
+    "g",
+    33,
+    1.7,
+    true
+   ],
+   [
+    "broccoli",
+    65,
+    "g",
+    22,
+    1.8,
+    true
+   ],
+   [
+    "roasted potatoes",
+    90,
+    "g",
+    135,
+    2.3,
+    true
+   ],
+   [
+    "roasted onions",
+    35,
+    "g",
+    21,
+    0.5,
+    true
+   ]
+  ],
+  "cost": 0.0048089,
+  "follow": {
+   "words": [
+    [
+     0.872,
+     "The"
+    ],
+    [
+     1.252,
+     "chicken"
+    ],
+    [
+     1.531,
+     "was"
+    ],
+    [
+     2.36,
+     "160"
+    ],
+    [
+     3.014,
+     "grams,"
+    ],
+    [
+     3.318,
+     "and"
+    ],
+    [
+     3.697,
+     "there's"
+    ],
+    [
+     3.902,
+     "a"
+    ],
+    [
+     4.369,
+     "tablespoon"
+    ],
+    [
+     4.648,
+     "of"
+    ],
+    [
+     4.978,
+     "butter"
+    ],
+    [
+     5.207,
+     "on"
+    ],
+    [
+     5.425,
+     "the"
+    ],
+    [
+     5.841,
+     "rice."
+    ]
+   ],
+   "end": 5.96,
+   "actions": [
+    {
+     "kind": "correct",
+     "index": 1,
+     "grams": 160
+    },
+    {
+     "kind": "food",
+     "name": "butter",
+     "amount": 1,
+     "unit": "tablespoon"
+    }
+   ],
+   "rows": [
+    [
+     "butter",
+     1,
+     "tablespoon",
+     102,
+     0.12,
+     false
+    ]
+   ],
+   "seconds": 2.01
+  }
+ }
+}

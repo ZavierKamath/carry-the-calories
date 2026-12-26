@@ -1,7 +1,7 @@
 use crate::{
     Error,
     ai::{self, Client, FAILURE, TERRA},
-    db_error, voice,
+    db_error, photo, voice,
 };
 use axum::{Extension, Json, extract::State, http::StatusCode};
 use backend::models::Log;
@@ -217,6 +217,8 @@ pub struct Commit {
     rows: Vec<Log>,
     #[serde(default)]
     links: Vec<voice::store::Link>,
+    #[serde(default)]
+    photos: Vec<Uuid>,
 }
 pub async fn commit(
     State(db): State<PgPool>,
@@ -228,6 +230,7 @@ pub async fn commit(
         input.rows,
         input.batch,
         input.links,
+        input.photos,
         input.review_id.map(|id| (reviews, id)),
     )
     .await
@@ -327,6 +330,9 @@ fn slot(slots: &mut [Option<Ingredient>], index: usize) -> Result<&mut Option<In
 pub struct Transcript {
     text: String,
     draft: Option<Vec<ai::Entry>>,
+    // In the order of the transcript's [photo N] marks.
+    #[serde(default)]
+    photos: Vec<Uuid>,
     #[serde(default)]
     recipe: bool,
     #[serde(default)]
@@ -349,6 +355,7 @@ enum Action {
         name: String,
         amount: Option<f64>,
         unit: Option<String>,
+        seen: Option<bool>,
         #[serde(flatten)]
         values: ai::LabelValues,
     },
@@ -412,6 +419,12 @@ pub async fn interpret(
         .map(|(i, r)| json!([i + 1, r.name, r.variant, r.saved_at]))
         .collect();
     let smart = input.voice && !input.recipe;
+    // A correction to a reviewed draft works from its rows, not the photos again.
+    let images = if smart && input.draft.is_none() {
+        photo::load(&db, &input.photos).await?
+    } else {
+        vec![]
+    };
     let mut data = json!({"catalog":catalog,"recipe_mode":input.recipe,"transcript":input.text});
     let prompt = if let Some(rows) = &input.draft {
         if !smart || rows.is_empty() || rows.len() > 64 {
@@ -422,14 +435,24 @@ pub async fn interpret(
     } else if smart {
         data["today"] = json!(input.calendar.today);
         data["selected_day"] = json!(input.calendar.day);
-        concat!(
-            include_str!("interpret.txt"),
-            include_str!("voice/gate.txt")
-        )
+        if !images.is_empty() {
+            concat!(
+                include_str!("interpret.txt"),
+                include_str!("voice/gate.txt"),
+                include_str!("photo.txt")
+            )
+        } else {
+            concat!(
+                include_str!("interpret.txt"),
+                include_str!("voice/gate.txt")
+            )
+        }
     } else {
         include_str!("interpret.txt")
     };
-    let plan: Vec<Action> = client.ask(TERRA, "low", prompt, &data.to_string()).await?;
+    let plan: Vec<Action> = client
+        .ask_about(TERRA, "low", prompt, &data.to_string(), &images)
+        .await?;
     if let [Action::Clarify { question: Some(q) }] = plan.as_slice()
         && !q.trim().is_empty()
         && q.len() <= 512
@@ -471,6 +494,7 @@ pub async fn interpret(
     let mut edits = vec![];
     let mut prepare = None;
     let mut ordinary = vec![];
+    let mut marks = vec![];
     let mut portions = vec![];
     for step in plan {
         match step {
@@ -481,8 +505,12 @@ pub async fn interpret(
                 name,
                 amount,
                 unit,
+                seen,
                 values,
-            } => ordinary.push(((name, amount, unit), values)),
+            } => {
+                marks.push(seen == Some(true));
+                ordinary.push(((name, amount, unit), values))
+            }
             Action::Correct {
                 index,
                 calories,
@@ -532,7 +560,7 @@ pub async fn interpret(
     if input.recipe && prepare.is_none() {
         return Err(UNCLEAR);
     }
-    let (batch, foods) = tokio::try_join!(
+    let (batch, mut foods) = tokio::try_join!(
         async {
             match prepare {
                 Some(base) => make(&client, &input.text, base).await.map(Some),
@@ -541,6 +569,12 @@ pub async fn interpret(
         },
         ai::labeled(&client, ordinary)
     )?;
+    for (food, seen) in foods.iter_mut().zip(marks) {
+        if seen && !images.is_empty() {
+            food.seen = true;
+            food.name = ai::guessed(std::mem::take(&mut food.name));
+        }
+    }
     let portions = portions
         .into_iter()
         .map(|(index, grams, fraction)| {

@@ -67,6 +67,20 @@ import SwiftUI
   }
 }
 
+// `--showcase --photos` replaces the camera and microphone with files copied into Documents,
+// to check the photo flow on a phone nobody is holding.
+@MainActor enum Showcase {
+  static let photos = ProcessInfo.processInfo.arguments.contains("--photos")
+  private static func file(_ name: String) -> URL? {
+    let url = WindowCapture.directory.appendingPathComponent(name)
+    return FileManager.default.fileExists(atPath: url.path) ? url : nil
+  }
+  static var voice: URL? { file("photo.m4a") }
+  static var plate: UIImage? {
+    file("photo.jpg").flatMap { UIImage(contentsOfFile: $0.path) }
+  }
+}
+
 extension Diary {
   func showcase() async {
     guard api.demo else { return }
@@ -118,6 +132,10 @@ extension Diary {
       while stage == .preparing { await wait(0.02) }
       let offset = capture.elapsed
       mark("Dictation \(offset)")
+      if Showcase.photos {
+        await wait(2.2)
+        snap()
+      }
       await meal.value
       guard stage == .review else { throw Problem(notice ?? "No review") }
       await wait(2.5)

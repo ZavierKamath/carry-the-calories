@@ -31,8 +31,13 @@ struct Transcript: Encodable {
   let day: String?
   let timezone: String?
   let draft: [Estimate]?
+  let photos: [UUID]?
 
-  init(text: String, recipe: Bool, context: VoiceContext? = nil, draft rows: [Entry]? = nil) {
+  init(
+    text: String, recipe: Bool, context: VoiceContext? = nil, draft rows: [Entry]? = nil,
+    photos: [UUID] = []
+  ) {
+    self.photos = photos.isEmpty ? nil : photos
     draft = rows?.map {
       Estimate(name: $0.name, calories: $0.calories, protein: $0.protein, grams: $0.grams)
     }

@@ -27,6 +27,21 @@ Reported pairs are median and inclusive p90. Elapsed time sums serial API reques
 - On ordinary finals the gate escalated 0/56. Median time was 3.31 s vs 3.47 s current and 3.46 s control. Strict matches were 44/56 vs 42/56 and 41/56. On 54 food clips the median absolute difference from current was zero for both totals, p90 3.7 kcal and 0.37 g protein. This is agreement, not accuracy. The history plan matched 24/24 and 20/20 on the two small fixtures. Current matched 6/24 on the first.
 - Inline nutrition plus the gate projected to $0.83 per 300 long clips. Median response was 0.64 s across both live runs, with the first complete nonempty preview about 3.62 s after recording started. But 9/118 nonempty visible responses lacked complete nutrition. Across consecutive visible responses, 22/175 repeated food rows with identical names, amounts and units changed by at least 25 kcal or 3 g protein. One third cup flour appeared as 455 kcal. Do not use these provisional numbers for saves. Baseline live medians varied from 1.49 to 0.71 s, so this does not show a speedup.
 
+## Photos while dictating
+
+`python -B photo.py --score results/photo-*.jsonl` scores the saved runs offline. To collect more (billed), run `python -B photo.py final-low luna-none --keyring --images DIR > /tmp/photo.jsonl`. DIR holds the pictures named in `photo_cases.json`: ten-digit names are [Nutrition5k](https://github.com/google-research-datasets/Nutrition5k) overhead `rgb.png` files (CC BY 4.0), 13-digit names are Open Food Facts label photos (CC BY-SA). They aren't committed.
+
+26 weighed cafeteria plates, 7 US labels and 2 two-photo meals, with written transcripts that state some weights and leave the rest to the photo. `[photo N]` marks the word being spoken at the shutter. `words` is the current pipeline with no photo. `final-*` attaches the photo to the Finish call. The others describe the photo at the shutter and send only those notes to Finish. One full run of all ten arms, then two more of five arms on plates and mixed meals. `src/photo_live.txt` was only used for the prototype videos and has no accuracy score.
+
+- On the 21 plates the current pipeline could log from words alone, median calorie error went from 12.4% (one run) to 5.6% with `final-low` (three runs). Words alone could not log the other five.
+- All 7 labels came out within 0.1% with the photo attached. Without it one failed and the rest had a 36% median error.
+- `final-low` kept every spoken weight and wasn't slower: median 3.6 s after Finish vs 4.1 s for words on the same 21 meals. Upload time from a phone isn't included.
+- The vision arms are within noise of each other. Reasoning on the shutter call took it from 1.0 s to 4.1 s on Luna with no clear gain.
+- With no spoken weights and nothing else to go on (3 meals, 3 runs), `final-low` was high every time, by 18 to 57%. Don't present those as more than a guess.
+- Cost was about $0.0012 per meal for Finish. The 630 saved results cost $1.18.
+
+Cafeteria plates shot from a fixed overhead camera are easier than a dim restaurant. Repeat this on real phone photos before trusting the numbers.
+
 ## Audio sources
 
 `cases.json` and `holdout.json` contain the original scripts and expected labels.

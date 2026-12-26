@@ -71,6 +71,13 @@ struct Editor: View {
         d.edit = nil
         d.notice = nil
       }
+      if let photos = d.prints[entry.id] {
+        ScrollView(.horizontal) {
+          HStack(spacing: 14) {
+            ForEach(photos, id: \.self) { SavedPrint(id: $0, height: 170) }
+          }.padding(.horizontal, 6)
+        }.scrollIndicators(.hidden).scrollClipDisabled()
+      }
       VStack(alignment: .leading) {
         Text("Food and portion").font(.gramNote).foregroundStyle(Color.muted)
         TextField("e.g. Two eggs", text: $entry.name).font(.gramField).focused($focus).padding(
@@ -216,8 +223,20 @@ struct VoicePanel: View {
     default: return "Describe your meal"
     }
   }
+  private var prompt: String {
+    if d.followingUp { return "Tell me what to change…" }
+    if d.recipeMode { return "Name your dish and its ingredients, or tell me what changed…" }
+    if d.camera != nil { return "Say what you're eating. Tap above for a photo any time…" }
+    return "Tell me what you ate, ask a question or change an entry…"
+  }
+  private var privacy: String {
+    if !d.snaps.isEmpty { return "Photos go to AI with your words and stay in your diary" }
+    return Diagnostics.audio && !d.api.demo
+      ? "Audio & text saved for diagnostics" : "Only text leaves your phone"
+  }
   var body: some View {
     @Bindable var d = d
+    let shooting = d.camera != nil
     let notebook = d.stage == .review && d.voice == nil && d.batch == nil
     VStack(spacing: 10) {
       PanelTitle(name: title, notebook: notebook && typing == nil, corrected: correction != nil) {
@@ -237,18 +256,16 @@ struct VoicePanel: View {
           .gramLabel
         ).foregroundStyle(Color.muted)
       } else if d.stage != .review {
-        Text(
-          d.text.isEmpty
-            ? (d.followingUp
-              ? "Tell me what to change…"
-              : d.recipeMode
-                ? "Name your dish and its ingredients, or tell me what changed…"
-                : "Tell me what you ate, ask a question or change an entry…") : d.text
-        ).font(.gram(22))
-          .lineLimit(4).truncationMode(.head).frame(
-            maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        PencilLine(transcript: d.text, checking: d.stage == .checking, role: .listening)
-          .frame(height: 90)
+        SpokenText(text: d.text.isEmpty ? prompt : d.text, snaps: d.snaps).font(
+          .gram(shooting ? 20 : 22)
+        )
+        .lineLimit(shooting ? 3 : 4).truncationMode(.head).frame(
+          maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        PencilLine(
+          transcript: d.text, checking: d.stage == .checking, role: .listening,
+          compactReview: shooting
+        )
+        .frame(height: shooting ? 56 : 90)
       } else if typing == nil && !notebook {
         PencilLine(role: .chef, corrected: correction != nil)
           .frame(height: 82)
@@ -288,7 +305,8 @@ struct VoicePanel: View {
                     HStack {
                       Text(row.name).lineLimit(1)
                       Spacer()
-                      NotebookIcon(mark: .pencil).foregroundStyle(Color.pencil)
+                      NotebookIcon(mark: d.seen.contains(row.id) ? .camera : .pencil)
+                        .foregroundStyle(Color.pencil)
                     }.frame(height: 39)
                   }
                   Divider()
@@ -325,7 +343,10 @@ struct VoicePanel: View {
           } else if notebook && typing == nil {
             HStack(spacing: 5) {
               NotebookIcon(mark: .pencil, size: 16)
-              Text("Tap a number to edit").font(.gramNote)
+              Text(
+                d.draft.contains { $0.name.contains(" · ~") }
+                  ? "~ is a guess · tap a number to edit" : "Tap a number to edit"
+              ).font(.gramNote)
             }.foregroundStyle(Color.muted)
           }
           Action(title: saveTitle) {
@@ -356,10 +377,7 @@ struct VoicePanel: View {
       default: EmptyView()
       }
       if d.stage == .listening {
-        Text(
-          Diagnostics.audio && !d.api.demo
-            ? "Audio & text saved for diagnostics" : "Only text leaves your phone"
-        ).font(.gramNote).foregroundStyle(Color.muted)
+        Text(privacy).font(.gramNote).foregroundStyle(Color.muted)
       }
     }.panel().disabled(d.saving)
       .toolbar {

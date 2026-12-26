@@ -102,13 +102,23 @@ impl Recorder {
         let method = request.method().clone();
         let mut details = json!({"method":method.as_str(),"origin":header("x-carry-origin"),"build":header("x-carry-build")});
         let (parts, body) = request.into_parts();
-        let Ok(bytes) = to_bytes(body, if audio { AUDIO_LIMIT } else { 128 * 1024 }).await else {
+        let photo = path.contains("/photo/");
+        let limit = if photo {
+            super::photo::LIMIT
+        } else if audio {
+            AUDIO_LIMIT
+        } else {
+            128 * 1024
+        };
+        let Ok(bytes) = to_bytes(body, limit).await else {
             return StatusCode::PAYLOAD_TOO_LARGE.into_response();
         };
         if audio {
             if bytes.get(4..8) != Some(b"ftyp") {
                 return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
             }
+            details["bytes"] = json!(bytes.len());
+        } else if photo {
             details["bytes"] = json!(bytes.len());
         } else if !bytes.is_empty() {
             details["input"] = serde_json::from_slice(&bytes).unwrap_or(Value::Null);

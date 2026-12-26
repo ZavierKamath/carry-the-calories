@@ -5,6 +5,11 @@ struct Extraction: Encodable {
   var text: String
   var mode: String
   var reference: String?
+  var photos: [String]?
+}
+struct PhotoLink: Decodable {
+  let id: UUID
+  let logs: [UUID]
 }
 struct API {
   let demo: Bool
@@ -13,13 +18,16 @@ struct API {
   private var prefix: String { demo ? "/demo" : "" }
   var logs: String { prefix + "/logs" }
   func request(_ path: String, method: String = "GET", body: Data? = nil) async throws -> Data {
+    let photo = path.contains("/photo/")
     var req = URLRequest(
       url: URL(string: Local.host + path)!, cachePolicy: .reloadIgnoringLocalCacheData,
       timeoutInterval: path.hasSuffix("/interpret")
-        ? 60 : path == "/extract" || path.hasSuffix("/check-recipe") ? 35 : 20)
+        ? 60 : path == "/extract" || photo || path.hasSuffix("/check-recipe") ? 35 : 20)
     req.setValue("Bearer " + Local.token, forHTTPHeaderField: "Authorization")
     req.setValue(
-      path == "/debug/audio" ? "audio/mp4" : "application/json", forHTTPHeaderField: "Content-Type")
+      path == "/debug/audio"
+        ? "audio/mp4" : method == "POST" && photo ? "image/jpeg" : "application/json",
+      forHTTPHeaderField: "Content-Type")
     let track = !demo && Diagnostics.enabled && path != "/debug"
     if track {
       req.setValue(trace.uuidString, forHTTPHeaderField: "X-Carry-Session")
@@ -30,7 +38,7 @@ struct API {
     req.httpMethod = method
     req.httpBody = body
     let start = Date()
-    let operation = method + " " + (path.hasPrefix("/logs/") ? "/logs/:id" : path)
+    let operation = method + " " + (path.hasPrefix("/logs/") ? "/logs/:id" : photo ? "/photo/:id" : path)
     var status = "failed"
     defer {
       if track && path != "/debug/event" {
@@ -72,7 +80,8 @@ struct API {
     return try diaryDecoder().decode([Entry].self, from: await request(logs))
   }
   func save(
-    _ rows: [Entry], batch: Recipe? = nil, portions: [UUID: Portion] = [:], reviewID: UUID? = nil
+    _ rows: [Entry], batch: Recipe? = nil, portions: [UUID: Portion] = [:], reviewID: UUID? = nil,
+    photos: [UUID] = []
   ) async throws {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, e in
@@ -82,7 +91,7 @@ struct API {
       try c.encode(f.string(from: date))
     }
     let body = try encoder.encode(
-      Commit(rows: rows, batch: batch, portions: portions, reviewID: reviewID))
+      Commit(rows: rows, batch: batch, portions: portions, reviewID: reviewID, photos: photos))
     _ = try await request(prefix + "/commit", method: "POST", body: body)
   }
   func editRecipe(before: Recipe, after: Recipe) async throws {
@@ -98,12 +107,13 @@ struct API {
     try JSONDecoder().decode([Recipe].self, from: await request(prefix + "/recipes"))
   }
   func interpret(
-    _ text: String, recipe: Bool = false, context: VoiceContext? = nil, draft: [Entry]? = nil
+    _ text: String, recipe: Bool = false, context: VoiceContext? = nil, draft: [Entry]? = nil,
+    photos: [UUID] = []
   ) async throws
     -> Interpretation
   {
     let body = try JSONEncoder().encode(
-      Transcript(text: text, recipe: recipe, context: context, draft: draft))
+      Transcript(text: text, recipe: recipe, context: context, draft: draft, photos: photos))
     return try diaryDecoder().decode(
       Interpretation.self, from: await request(prefix + "/interpret", method: "POST", body: body))
   }
@@ -114,8 +124,21 @@ struct API {
   func remove(_ row: Entry) async throws {
     _ = try await request(logs + "/" + row.id.uuidString, method: "DELETE")
   }
-  func extract(_ text: String, mode: String, reference: String? = nil) async throws -> [Estimate] {
-    let body = try JSONEncoder().encode(Extraction(text: text, mode: mode, reference: reference))
+  // Returns the server's notes on the photo, which live previews send back.
+  func look(at jpeg: Data, id: UUID) async throws -> String {
+    let data = try await request(prefix + "/photo/\(id)", method: "POST", body: jpeg)
+    return try JSONDecoder().decode([String: String].self, from: data)["notes"] ?? ""
+  }
+  func photo(_ id: UUID) async throws -> Data { try await request(prefix + "/photo/\(id)") }
+  func photos() async throws -> [PhotoLink] {
+    try JSONDecoder().decode([PhotoLink].self, from: await request(prefix + "/photos"))
+  }
+  func extract(
+    _ text: String, mode: String, reference: String? = nil, photos: [String] = []
+  ) async throws -> [Estimate] {
+    let body = try JSONEncoder().encode(
+      Extraction(
+        text: text, mode: mode, reference: reference, photos: photos.isEmpty ? nil : photos))
     return try JSONDecoder().decode(
       [Estimate].self, from: await request("/extract", method: "POST", body: body))
   }
@@ -139,6 +162,15 @@ enum DictationSource { case mainMic, recipe }
   var text = ""
   var draft: [Entry] = []
   var batch: Recipe?
+  private(set) var camera: Camera?
+  private(set) var snaps: [Snap] = []
+  private(set) var shutter = 0
+  // Live rows that come from a photo alone.
+  private(set) var seen: Set<UUID> = []
+  // Saved photos by the diary row that shows them.
+  private(set) var prints: [UUID: [UUID]] = [:]
+  private var spoken: [Word] = []
+  private var uploads: [UUID: Task<Void, Error>] = [:]
   private var source = DictationSource.mainMic
   var recipeMode: Bool { source == .recipe }
   private(set) var voice: VoiceReview?
@@ -223,6 +255,7 @@ enum DictationSource { case mainMic, recipe }
       let fresh = try await api.all()
       if version == generation { await store(fresh, refreshVersion: version) }
       if version == generation { syncNotice = nil }
+      if let links = try? await api.photos(), version == generation { arrange(links) }
     } catch {
       guard !Task.isCancelled, version == generation else { return }
       if let url = error as? URLError {
@@ -238,6 +271,73 @@ enum DictationSource { case mainMic, recipe }
       } else {
         syncNotice = error.localizedDescription
       }
+    }
+  }
+  // One print per photo, on the first row of its meal that still exists.
+  private func arrange(_ links: [PhotoLink]) {
+    var next: [UUID: [UUID]] = [:]
+    for link in links {
+      if let row = link.logs.first(where: { index?.ids.contains($0) == true }) {
+        next[row, default: []].append(link.id)
+      }
+    }
+    if prints != next { prints = next }
+  }
+  func snap() {
+    guard stage == .listening, let camera, let speech, snaps.count < 8 else { return }
+    let current = session
+    let time = speech.moment
+    shutter += 1
+    camera.shoot { [weak self] jpeg in
+      Task { @MainActor in
+        guard let self, let jpeg, self.session == current, let snap = Snap(jpeg: jpeg, time: time)
+        else { return }
+        self.keep(snap)
+      }
+    }
+  }
+  private func keep(_ snap: Snap) {
+    // A tap on Finish can beat the frame by a few milliseconds.
+    guard stage == .listening || stage == .checking else { return }
+    snaps.append(snap)
+    text = PhotoMark.text(spoken, photos: snaps.map(\.time))
+    uploads[snap.id] = upload(snap)
+  }
+  private func upload(_ snap: Snap) -> Task<Void, Error> {
+    let api = api
+    let current = session
+    return Task {
+      let notes = try await api.look(at: snap.jpeg, id: snap.id)
+      guard session == current, let i = snaps.firstIndex(where: { $0.id == snap.id }) else {
+        return
+      }
+      snaps[i].notes = notes
+      lastSent = ""
+      preview()
+    }
+  }
+  // The server waits for a photo in flight, so only failed uploads cost time here.
+  private func interpret(_ request: String, patch: Bool) async throws -> Interpretation {
+    let photos = patch ? [] : snaps.map(\.id)
+    let ask = { [api, recipeMode, context, draft] in
+      try await api.interpret(
+        request, recipe: recipeMode, context: context, draft: patch ? draft : nil, photos: photos)
+    }
+    do { return try await ask() } catch {
+      let unsent = snaps.filter { $0.notes == nil }
+      guard !patch, !unsent.isEmpty else { throw error }
+      let current = session
+      for snap in unsent {
+        if (try? await uploads[snap.id]?.value) != nil { continue }
+        guard session == current else { throw CancellationError() }
+        let again = upload(snap)
+        uploads[snap.id] = again
+        do { try await again.value } catch {
+          throw Problem("Your photo couldn't be sent. Check your connection, then check again.")
+        }
+      }
+      guard session == current else { throw CancellationError() }
+      return try await ask()
     }
   }
   func applyVoice(id: UUID, confirmed: Bool = false) async {
@@ -266,11 +366,11 @@ enum DictationSource { case mainMic, recipe }
   }
   func commitDraft() async {
     guard stage == .review, voice == nil else { return }
-    await commit(draft, recipe: batch, portions: linked, reviewID: reviewID)
+    await commit(draft, recipe: batch, portions: linked, reviewID: reviewID, photos: snaps)
   }
   func commit(
     _ items: [Entry], delete: Bool = false, recipe: Recipe? = nil, portions: [UUID: Portion] = [:],
-    reviewID: UUID? = nil
+    reviewID: UUID? = nil, photos: [Snap] = []
   ) async {
     guard !saving, voice == nil, !items.isEmpty || recipe != nil else { return }
     saving = true
@@ -279,7 +379,12 @@ enum DictationSource { case mainMic, recipe }
       if delete {
         try await api.remove(items[0])
       } else {
-        try await api.save(items, batch: recipe, portions: portions, reviewID: reviewID)
+        try await api.save(
+          items, batch: recipe, portions: portions, reviewID: reviewID, photos: photos.map(\.id))
+        if let first = items.first, !photos.isEmpty {
+          if !demo { for photo in photos { PhotoShelf.keep(photo.jpeg, id: photo.id) } }
+          prints[first.id] = photos.map(\.id)
+        }
       }
       if !items.isEmpty {
         await loadCache()
@@ -361,6 +466,12 @@ enum DictationSource { case mainMic, recipe }
     session = UUID()
     speech?.cancel()
     speech = nil
+    camera = nil
+    snaps = []
+    spoken = []
+    seen = []
+    for upload in uploads.values { upload.cancel() }
+    uploads = [:]
     tick?.cancel()
     stage = .idle
     text = ""
@@ -414,11 +525,23 @@ enum DictationSource { case mainMic, recipe }
     if !sample && !demo && Diagnostics.audio { mic.clip = VoiceClip() }
     speech = mic
     do {
-      try await mic.prepare(sample: sample) { [weak self] str in
+      // Corrections and recipes are spoken only. A review already has its photos.
+      let photos = source == .mainMic && !followingUp && (!sample || Showcase.photos)
+      mic.heard = { [weak self] ms in
         guard let self, session == current else { return }
-        text = str
+        api.event("\(camera == nil ? "mic" : "camera").ready.\(ms)")
+      }
+      try await mic.prepare(sample: sample, photos: photos) { [weak self] words in
+        guard let self, session == current else { return }
+        if followingUp {
+          text = PhotoMark.text(words, photos: [])
+        } else {
+          spoken = words
+          text = PhotoMark.text(words, photos: snaps.map(\.time))
+        }
       }
       guard session == current else { return }
+      camera = mic.camera
       stage = .listening
       if followingUp { return }
       tick = Task { [weak self] in
@@ -456,12 +579,14 @@ enum DictationSource { case mainMic, recipe }
     let current = session
     let snapshot = text
     let ref = reference
+    let photos = snaps.map { $0.notes ?? "" }
     for check in seq.isMultiple(of: 3) ? [false, true] : [false] {
       let order = seq * 2 + (check ? 1 : 0)
       Task {
         guard
           let result = try? await api.extract(
-            snapshot, mode: check ? "check" : "live", reference: check ? nil : ref),
+            snapshot, mode: check ? "check" : "live", reference: check ? nil : ref,
+            photos: photos),
           session == current, stage == .listening
         else { return }
         if check && seq > referenceRevision {
@@ -470,7 +595,12 @@ enum DictationSource { case mainMic, recipe }
         }
         guard order > latest else { return }
         latest = order
-        withAnimation { draft = result.map { Entry(name: $0.name, calories: 0, protein: 0) } }
+        let rows = keepingRows(
+          result.map { Entry(name: $0.name, calories: 0, protein: 0) }, from: draft)
+        withAnimation {
+          seen = Set(zip(rows, result).filter { $0.1.seen == true }.map(\.0.id))
+          draft = rows
+        }
       }
     }
   }
@@ -499,8 +629,10 @@ enum DictationSource { case mainMic, recipe }
           }
         }
         try await mic.stop()
+        camera = nil
       }
       guard session == current else { return }
+      if !followingUp { text = PhotoMark.complete(text, count: snaps.count) }
       guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
         throw Problem("I didn't hear anything. Type it below or try again.")
       }
@@ -514,8 +646,7 @@ enum DictationSource { case mainMic, recipe }
           VoiceContext.following($0, question: voice?.question, with: text)
         } ?? text
       let patch = followingUp && voice == nil && batch == nil && !draft.isEmpty
-      let result = try await api.interpret(
-        patch ? text : request, recipe: recipeMode, context: context, draft: patch ? draft : nil)
+      let result = try await interpret(patch ? text : request, patch: patch)
       guard session == current else { return }
       switch result {
       case .voice(let review):

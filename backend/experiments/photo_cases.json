@@ -1,0 +1,43 @@
+{
+ "plates": [
+  ["salad", ["1565811091"], "okay so I had this salad [photo 1] uh it's got 205 grams of chicken and like 47 grams of goat cheese and then the veggies", [205, 47], 504, 74.7],
+  ["oil", ["1565811139"], "I had this big salad [photo 1] with 205 grams of chicken and I put three tablespoons of olive oil on it and some goat cheese", [205], 902, 74.7],
+  ["bacon", ["1562172643"], "this was breakfast [photo 1] 290 grams of egg whites 80 grams of potatoes and then all that bacon", [290, 80], 734, 62.9],
+  ["quinoa", ["1566414342"], "so I had this [photo 1] 240 grams of chicken with some potatoes and quinoa", [240], 846, 83.6],
+  ["veggies", ["1565035830"], "I had this plate [photo 1] it has 164 grams of chicken breast and then whatever veggies are on there", [164], 340, 54.7],
+  ["bowl", ["1565811025"], "this bowl [photo 1] the chicken was 205 grams", [205], 361, 65.4],
+  ["snack", ["1558376984"], "snack plate [photo 1] 58 grams of almonds 60 grams of sausage an apple and some grapes", [58, 60], 672, 45.4],
+  ["noidea", ["1561739238"], "I had this [photo 1] no idea on the weights sorry", [], 274, 9.5],
+  ["hidden", ["1563389626"], "you can't really see it but there's 194 grams of grilled chicken under all those carrots [photo 1]", [194], 499, 45.3],
+  ["salmon", ["1564773976"], "lunch was this [photo 1] 106 grams of chicken 65 grams of salmon and then the fruit and veggies on the side", [106, 65], 516, 52.7],
+  ["corn", ["1558718906"], "had this [photo 1] 23 grams of almonds two pieces of corn and the rest is just what you see", [23], 283, 9.8],
+  ["whites", ["1566316757"], "this [photo 1] is 563 grams of egg whites covered in salsa with some sweet potatoes", [563], 448, 59.5],
+  ["caesar", ["1561661377"], "I had this [photo 1] it's 128 grams of chicken with caesar salad and green beans", [128], 306, 43.7],
+  ["notpear", ["1559849537"], "I had this snack [photo 1] 61 grams of almonds the mandarin and those grapes but I didn't eat the pear", [61], 435, 14.7],
+  ["tuna", ["1568401302"], "okay this [photo 1] is 228 grams of tuna salad 118 grams of fried rice and then avocado carrots and squash", [228, 118], 716, 44.7],
+  ["pizzarice", ["1563909580"], "I had a slice of cheese pizza [photo 1] 122 grams of fried rice and a bunch of green beans", [122], 544, 18.5],
+  ["sausage", ["1558376483"], "this plate [photo 1] has 108 grams of sausage 52 grams of almonds and that fruit", [108, 52], 735, 33.3],
+  ["half", ["1566328805"], "this was dinner [photo 1] but I only ate half of it", [], 464, 39.0],
+  ["chia", ["1563898107"], "breakfast [photo 1] the scrambled eggs were 128 grams and there's chia pudding one piece of bacon and fruit", [128], 441, 25.5],
+  ["eggs", ["1562691000"], "had this [photo 1] eggs were 147 grams the rest is fruit and broccoli", [147], 327, 16.6],
+  ["pork", ["1562963325"], "this [photo 1] was 122 grams of pizza and 133 grams of pork and some rice and salad", [122, 133], 760, 51.8],
+  ["cookie", ["1563998513"], "so dinner [photo 1] the steak was 92 grams chicken was 71 and then cauliflower and potatoes oh and I gave the cookie to my dad", [92, 71], 635, 52.8],
+  ["silent", ["1562691064"], "[photo 1]", [], 555, 22.0],
+  ["arugula", ["1561578839"], "cheese pizza [photo 1] that was 111 grams plus the salad", [111], 362, 14.9],
+  ["fruit", ["1563984242"], "had this for breakfast [photo 1] 472 grams of egg whites with sweet potatoes and fruit", [472], 402, 49.4],
+  ["noclue", ["1562774206"], "I had this thing [photo 1] no clue how much it all weighed", [], 299, 12.1]
+ ],
+ "labels": [
+  ["skippy", ["0037600106245"], "I had 20 grams of this peanut butter [photo 1]", [20], 118.8, 4.4],
+  ["corntort", ["0073731002018"], "three of these corn tortillas [photo 1]", [], 150, 3],
+  ["burrito", ["0073731004197"], "one of these tortillas [photo 1]", [], 210, 6],
+  ["spinach", ["0073731071977"], "I had two of these wraps [photo 1]", [], 160, 10],
+  ["halfpizza", ["0888849007189"], "I ate half of this frozen pizza [photo 1]", [], 380, 30],
+  ["bar", ["0888849013418"], "one of these [photo 1]", [], 180, 18],
+  ["street", ["3075541071595"], "two of these street taco tortillas [photo 1]", [], 73.3, 4.7]
+ ],
+ "mixed": [
+  ["wrapbowl", ["0073731004197", "1565811025"], "okay so I used one of these tortillas [photo 1] and I put this in it [photo 2] the chicken was 205 grams", [205], 571, 71.4],
+  ["tacos", ["3075541071595", "1565035830"], "I had two of these little tortillas [photo 1] and then this plate [photo 2] with 164 grams of chicken breast", [164], 413, 59.4]
+ ]
+}

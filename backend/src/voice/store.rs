@@ -184,6 +184,7 @@ pub async fn save(
     rows: Vec<Log>,
     recipe: Option<Recipe>,
     links: Vec<Link>,
+    photos: Vec<Uuid>,
     review: Option<(Reviews, Uuid)>,
 ) -> Result<StatusCode, Error> {
     if rows.is_empty() && recipe.is_none() {
@@ -193,6 +194,8 @@ pub async fn save(
     let (mut tx, journal) = lock(&db).await?;
     let mut memory = journal.memory.clone();
     let mut revision = Uuid::new_v4();
+    let ids: Vec<_> = rows.iter().map(|r| r.id).collect();
+    crate::photo::attach(&mut tx, &photos, &ids).await?;
     if let Some((reviews, id)) = review {
         if journal.revision == id && !id.is_nil() {
             return Ok(StatusCode::NO_CONTENT);

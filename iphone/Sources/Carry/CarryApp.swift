@@ -85,7 +85,21 @@ struct Notebook: View {
       }
       if d.stage != .idle {
         Color.panelShade.ignoresSafeArea()
-        VoicePanel().transition(.move(edge: .bottom))
+        VStack(spacing: 0) {
+          ZStack {
+            Color.clear
+            if let camera = d.camera {
+              // Runs under the panel's rounded corners.
+              Viewfinder(camera: camera).padding(.bottom, -30).transition(.opacity)
+            } else if !d.snaps.isEmpty, d.edit == nil {
+              ViewThatFits(in: .vertical) {
+                Prints(snaps: d.snaps, height: 120).padding(.bottom, 18).padding(.top, 10)
+                Color.clear
+              }.frame(maxHeight: .infinity, alignment: .bottom).allowsHitTesting(false)
+            }
+          }
+          VoicePanel().layoutPriority(1)
+        }.transition(.move(edge: .bottom))
       }
       if let entry = d.edit {
         Color.panelShade.ignoresSafeArea()
@@ -238,7 +252,7 @@ struct Notebook: View {
                   d.edit = row
                 } label: {
                   FoodRow(
-                    row: row,
+                    row: row, photo: d.prints[row.id]?.first,
                     reveal: d.freshEntries.firstIndex(of: row.id).map {
                       0.32 + 0.09 * Double(min($0, 8))
                     }
@@ -379,9 +393,11 @@ struct FoodName: View {
 
 struct FoodRow: View {
   let row: Entry
+  var photo: UUID? = nil
   var reveal: Double? = nil
   var body: some View {
     HStack(spacing: 6) {
+      if let photo { SavedPrint(id: photo, height: 32) }
       FoodName(row: row).modifier(InkSweep(delay: reveal))
       Text(number(row.calories)).foregroundStyle(Color.ink.opacity(0.74)).frame(
         width: 66, alignment: .trailing

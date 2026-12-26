@@ -63,6 +63,22 @@ On history requests, the backend sends OpenRouter up to 96 candidate diary entri
 
 From `backend/`, run `cargo test --release --locked --bin api` for offline voice tests. `cargo test --release --locked --test voice -- --ignored` needs `CTC_BIND`, `CTC_TOKEN` and a fresh isolated `/demo` session. It makes billed model calls and checks review, save, retries, stale changes, queries and undo. See `backend/experiments/README.md` for the earlier performance experiments.
 
+## Photos while dictating
+
+The main mic and **Dictate food** open the camera with the microphone on iPhone. Keep talking and tap the picture, press a volume button or press Camera Control to take a photo. A meal can have up to eight. Try these:
+
+- "I had this plate *(photo)* with 210 grams of chicken and all the veggies, but only half of the potatoes."
+- "Two of these *(photo of the nutrition label)*."
+- Take a photo, say nothing and tap Finish.
+
+What you say wins over what the photo shows. Amounts judged from a photo have a `~`, which goes away once you correct the weight. Photo-only meals tend to read high, so say or weigh what matters. "Ignore that photo" leaves one out. Recipes and follow-ups are voice only.
+
+Carry keeps the photos of meals you save. The first row of the meal shows a small print, and tapping the row opens it larger. Photos from a cancelled dictation or a deleted meal are removed after a day. Without camera permission, dictation works as before.
+
+Each photo is a preview frame at up to 1024 pixels, so there is no shutter sound. The phone uploads it while you talk. Luna lists the foods for the live rows, and the Terra pass after Finish reads the photos with the transcript, where `[photo 1]` marks the word you were on. Startup creates the RLS-enabled `carry_photos` table. Diagnostics record photo sizes and AI replies, not the pictures. See `backend/experiments/README.md` for the measurements behind this.
+
+From `backend/`, `cargo test --release --locked --test photo -- --ignored` needs `CTC_BIND`, `CTC_TOKEN` and `CTC_PHOTO`, a JPEG of a plate with vegetables. To check the flow on a phone without the camera or mic, copy `photo.jpg` and `photo.m4a` into the app's Documents and launch it with `--showcase --photos`.
+
 ## Personal build on Linux
 
 - Keep Tailscale connected on the iPhone and development machine.
@@ -204,7 +220,8 @@ The desktop keyring holds the database URL, OpenRouter key and device token.
 `iphone/build.sh` embeds only the device token and the configured server address alongside local assets in an ignored file.
 Do not share the signed app or its generated `Local.swift`.
 
-The iPhone transcribes English locally and sends text to the server for extraction via OpenRouter.
+The iPhone transcribes English locally and sends text, and any photos you take while dictating, to the server for extraction via OpenRouter.
+The photos of saved meals stay in the private Supabase database.
 Optional audio diagnostics go to private Supabase storage through the server, never to the AI provider.
 Luna revises provisional entries, Terra checks every third update, and a final Terra low-reasoning pass matches the transcript against recipe names, variations and dates.
 For a new batch, Terra uses medium reasoning to describe changes to the selected ingredients; untouched ingredients retain their saved values.

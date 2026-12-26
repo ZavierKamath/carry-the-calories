@@ -15,6 +15,8 @@ struct Estimate: Codable {
   var calories: Double?
   var protein: Double?
   var grams: Double?
+  // A food in the photo that nobody has mentioned yet. Live previews only.
+  var seen: Bool?
 }
 
 extension Entry {
@@ -33,7 +35,7 @@ extension Entry {
     }
     item.grams = nil
     if let match = name.firstMatch(
-      of: #/(?i)(?:^|[ ·])([0-9]+(?:[.,][0-9]+)?)\s*(?:g|grams?)\s*$/#),
+      of: #/(?i)(?:^|[ ·])~?([0-9]+(?:[.,][0-9]+)?)\s*(?:g|grams?)\s*$/#),
       let g = try? Double(String(match.1), format: .number, lenient: false), g > 0, g <= 100000
     {
       item.grams = g
@@ -159,12 +161,17 @@ struct Commit: Encodable {
   let batch: Recipe?
   let links: [Link]?
   let reviewID: UUID?
+  let photos: [UUID]?
   enum CodingKeys: String, CodingKey {
-    case rows, batch, links
+    case rows, batch, links, photos
     case reviewID = "review_id"
   }
 
-  init(rows: [Entry], batch: Recipe?, portions: [UUID: Portion], reviewID: UUID? = nil) {
+  init(
+    rows: [Entry], batch: Recipe?, portions: [UUID: Portion], reviewID: UUID? = nil,
+    photos: [UUID] = []
+  ) {
+    self.photos = photos.isEmpty ? nil : photos
     self.reviewID = reviewID
     self.batch = batch
     let matches = rows.compactMap { row -> Link? in
