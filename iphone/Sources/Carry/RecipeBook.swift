@@ -62,7 +62,9 @@ struct RecipeBook: View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 14) {
         ZStack(alignment: .top) {
-          PencilLine(role: .chef).frame(height: 104).padding(.trailing, 42)
+          PencilLine(
+            role: .chef, life: GramLife(opening: .sign, fidget: .pencil, sleep: .late)
+          ).frame(height: 104).padding(.trailing, 42)
           PanelTitle(name: "Recipes") { d.showingBook = false }.padding(.top, 24)
         }
         HStack(spacing: 18) {

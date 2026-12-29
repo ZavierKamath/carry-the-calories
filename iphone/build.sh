@@ -26,8 +26,6 @@ Path('Sources/Carry/Local.swift').write_text(f'''import Foundation
 enum Local {{
     static let host = "http://{ip}:3107"
     static let token = "{token}"
-    static let gram = Data(base64Encoded:"{asset('Gram.png')}")!
-    static let gramDark = Data(base64Encoded:"{asset('GramDark.png')}")!
     static let sample = Data(base64Encoded:"{asset('Sample.m4a')}")!
 }}
 ''')

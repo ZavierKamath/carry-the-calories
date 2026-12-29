@@ -121,7 +121,10 @@ struct Preferences: View {
         Section {
           Text("Settings").font(.pantry(36)).padding(.bottom, 20)
             .frame(maxWidth: .infinity, minHeight: 100, alignment: .bottomLeading)
-            .background { PencilLine(role: .review) }
+            .background { 
+              PencilLine(
+                role: .review, life: GramLife(opening: .sign, fidget: .glasses, sleep: .late))
+            }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
         }
         Section {

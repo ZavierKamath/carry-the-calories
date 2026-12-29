@@ -47,11 +47,17 @@ struct Notebook: View {
   @AppStorage("appearance") private var appearance = Appearance.system
   @AppStorage("sawIntroduction") private var sawIntro = false
   @State private var replay = false
-  private var welcoming: Bool { !d.api.demo && (!sawIntro || replay) }
+  @State private var gram = GramMotion()
+  @State private var away = false
+  @State private var tourPage: Int?
+  private var welcoming: Bool { (!d.api.demo && (!sawIntro || replay)) || tourPage != nil }
   @Environment(Diary.self) private var d
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.scenePhase) var phase
   @State private var showSyncNotice = false
+  private var gramCovered: Bool {
+    welcoming || showSettings || d.showingBook || d.edit != nil || d.stage != .idle
+  }
   private var needsSyncRetry: Bool { phase == .active && d.syncNotice != nil }
   private var visibleNotice: String? {
     d.notice ?? (needsSyncRetry && showSyncNotice ? d.syncNotice : nil)
@@ -106,13 +112,14 @@ struct Notebook: View {
         Editor(entry: entry).id(entry.id).transition(.move(edge: .bottom))
       }
       if welcoming {
-        Welcome {
+        Welcome(page: tourPage ?? 0) {
           withAnimation(.easeOut(duration: 0.38)) {
             sawIntro = true
             replay = false
           }
+          gram.begin(.arrive)
           d.api.event("intro.finished")
-        }.transition(.opacity).zIndex(2)
+        }.id(tourPage).transition(.opacity).zIndex(2)
       }
     }.foregroundStyle(Color.ink).tint(.pencil).buttonStyle(.plain)
       .animation(.easeOut(duration: 0.25), value: d.stage).animation(
@@ -131,7 +138,29 @@ struct Notebook: View {
       .sensoryFeedback(.success, trigger: d.freshEntries) { _, ids in !ids.isEmpty }
       .animation(.spring(duration: 0.35), value: d.confirmation)
       .task {
-        if d.api.demo { await d.showcase() } else { d.api.event("app.opened") }
+        if Showcase.gram {
+          await Showcase.tour { stop in
+            d.showingBook = stop == .recipes
+            showSettings = stop == .settings
+            tourPage = if case .intro(let page) = stop { page } else { nil }
+          }
+        } else if d.api.demo { await d.showcase() } else { d.api.event("app.opened") }
+      }
+      .onAppear {
+        gram.awake = !gramCovered
+        gram.appear(GramLife(opening: GramVisits.greeting(), fidget: .pencil, sleep: .late))
+      }
+      .onChange(of: gramCovered) { _, covered in gram.awake = !covered }
+      .onChange(of: d.stage) { _, stage in if stage != .idle { gram.skipOpening() } }
+      .onChange(of: phase) { _, phase in
+        if phase == .background {
+          away = true
+          GramVisits.stamp()
+        } else if phase == .active, away {
+          away = false
+          if !welcoming { gram.begin(GramVisits.greeting()) }
+          if d.stage != .idle { gram.skipOpening() }
+        }
       }
       .onChange(of: d.past) { _, past in d.api.event(past ? "history.opened" : "note.opened") }
       .onChange(of: d.showingBook) { _, open in if open { d.api.event("recipes.opened") } }
@@ -235,7 +264,8 @@ struct Notebook: View {
       .background {
         PencilLine(
           saved: !d.past && d.on(d.day).contains { d.freshEntries.contains($0.id) },
-          role: !d.past && d.on(d.day).isEmpty ? .chef : .idle, hideGram: d.stage != .idle
+          role: !d.past && d.on(d.day).isEmpty ? .chef : .idle, hideGram: d.stage != .idle,
+          motion: gram
         ).padding(.trailing, 34)
       }
   }

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct Welcome: View {
   let finish: () -> Void
-  @State private var page = 0
+  @State var page = 0
   @Environment(\.accessibilityReduceMotion) private var still
 
   private func advance(_ next: Int) {
@@ -31,7 +31,8 @@ struct Welcome: View {
             case 1: VoiceExample()
             case 2: BatchExample()
             default:
-              Gram(smiling: true).frame(height: geo.size.height < 530 ? 76 : 100)
+              // He nods off beside the midnight snack. A touch wakes him.
+              Gram(life: GramLife(sleep: .soon)).frame(height: geo.size.height < 530 ? 76 : 100)
               Text("One last thing.").font(.pantry(36))
               Text(
                 "A day runs from 4 a.m. to 4 a.m. That midnight snack still goes on yesterday’s page."
@@ -87,7 +88,7 @@ struct Welcome: View {
 private struct Cover: View {
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var entered = false
-  @State private var stroke: CGFloat = 0
+  @State private var gram = GramMotion()
   var body: some View {
     VStack(spacing: 0) {
       Text("Carry the").font(.pantry(53))
@@ -98,7 +99,7 @@ private struct Cover: View {
       .opacity(entered || still ? 1 : 0).offset(y: entered || still ? 0 : -16)
     GeometryReader { box in
       let travel = max(0, box.size.width - 194)
-      let x = still ? 1 : stroke
+      let x = gram.travel
       ZStack(alignment: .topLeading) {
         Path { p in
           p.move(to: CGPoint(x: 7, y: 167))
@@ -107,7 +108,7 @@ private struct Cover: View {
             control2: CGPoint(x: travel * 0.64, y: 178))
         }.trim(from: 0, to: x).stroke(
           Color.pencil, style: StrokeStyle(lineWidth: 2.7, lineCap: .round))
-        Gram().frame(width: 180, height: 160).rotationEffect(
+        Gram(motion: gram).frame(width: 180, height: 160).rotationEffect(
           .degrees(still ? 0 : entered ? 0 : -14)
         )
         .offset(x: 7 + travel * x, y: 25).opacity(entered || still ? 1 : 0)
@@ -117,17 +118,18 @@ private struct Cover: View {
       .opacity(entered || still ? 1 : 0)
       .onAppear {
         withAnimation(.spring(duration: 0.72, bounce: 0.28)) { entered = true }
-        withAnimation(.easeInOut(duration: 1.15).delay(0.32)) { stroke = 1 }
+        gram.appear(GramLife(opening: .ride, fidget: .pencil))
       }
   }
 }
 
 private struct VoiceExample: View {
+  @State private var gram = GramMotion()
   @State private var corrected = false
   @Environment(\.accessibilityReduceMotion) private var still
   var body: some View {
     HStack(spacing: 10) {
-      Gram(role: .listening).frame(width: 84, height: 78)
+      Gram(role: .listening, motion: gram).frame(width: 84, height: 78)
       Text("Hi, I’m Gram.").font(.pantry(30)).lineLimit(1).minimumScaleFactor(0.70)
     }
     Text("Tap Dictate and tell me what you ate. You can correct yourself as you go.")
@@ -152,17 +154,21 @@ private struct VoiceExample: View {
       .task {
         if !still { do { try await Task.sleep(for: .seconds(1.6)) } catch { return } }
         withAnimation(still ? nil : .easeOut(duration: 0.25)) { corrected = true }
+        // He heard the correction, so he checks the row he just changed.
+        gram.nudge()
+        gram.look(x: 0.4, y: 1)
       }
   }
 }
 
 private struct BatchExample: View {
+  @State private var gram = GramMotion()
   @State private var show = false
   @Environment(\.accessibilityReduceMotion) private var still
   var body: some View {
     HStack(spacing: 6) {
       Text("Same recipe,\nnew batch.").font(.pantry(32)).minimumScaleFactor(0.75).lineLimit(2)
-      Gram(role: .chef).frame(width: 86, height: 82)
+      Gram(role: .chef, motion: gram).frame(width: 86, height: 82)
     }.padding(.top, 10)
     Text(
       "Tap Recipes to save a batch or log a portion. Next time, tell me what changed and I’ll keep both versions."
@@ -188,5 +194,10 @@ private struct BatchExample: View {
       .center
     ).foregroundStyle(Color.muted)
       .onAppear { withAnimation(.spring(duration: 0.75, bounce: 0.33).delay(0.25)) { show = true } }
+      .task {
+        do { try await Task.sleep(for: .seconds(0.45)) } catch { return }
+        gram.nudge()
+        gram.look(x: -0.5, y: 1)
+      }
   }
 }

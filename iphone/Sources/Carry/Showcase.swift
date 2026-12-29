@@ -78,6 +78,33 @@ import SwiftUI
   static func chosen() async -> Data? {
     file("photo.jpg").flatMap { try? Data(contentsOf: $0) }.flatMap(LibraryPhoto.jpeg)
   }
+  // Visits every screen where Gram moves, without speech or the network session.
+  static let gram = ProcessInfo.processInfo.arguments.contains("--gram")
+    && ProcessInfo.processInfo.arguments.contains("--showcase")
+  enum Stop: Equatable { case home, recipes, settings, intro(Int) }
+  static func tour(_ go: (Stop) -> Void) async {
+    UIApplication.shared.isIdleTimerDisabled = true
+    defer { UIApplication.shared.isIdleTimerDisabled = false }
+    let status = WindowCapture.directory.appendingPathComponent("capture.txt")
+    func mark(_ message: String) {
+      try? message.write(to: status, atomically: true, encoding: .utf8)
+    }
+    mark("Touring")
+    guard
+      let window = UIApplication.shared.connectedScenes.compactMap({
+        ($0 as? UIWindowScene)?.keyWindow
+      }).first, let capture = try? WindowCapture(window: window)
+    else { return mark("Failed: no window") }
+    for (stop, seconds) in [
+      (Stop.home, 3.0), (.recipes, 4), (.home, 1), (.settings, 24), (.home, 1), (.intro(0), 4),
+      (.intro(1), 4), (.intro(2), 3), (.intro(3), 14), (.home, 1),
+    ] {
+      go(stop)
+      try? await Task.sleep(for: .seconds(seconds))
+    }
+    await capture.finish()
+    mark("Complete 0 \(capture.elapsed)")
+  }
   private static func file(_ name: String) -> URL? {
     let url = WindowCapture.directory.appendingPathComponent(name)
     return FileManager.default.fileExists(atPath: url.path) ? url : nil

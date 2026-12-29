@@ -92,6 +92,7 @@ From `backend/`, `cargo test --release --locked --test photo -- --ignored` needs
   If provisioning fails with `X-Apple-I-MD-M not found`, extract the official [xtool 1.26.0 AppImage](https://github.com/xtool-org/xtool/releases/tag/1.26.0) into `~/.local/lib/xtool-1.26.0`. The script signs with it when present and still builds with the pinned xtool. That version identifies the computer to Apple through `ani.sidestore.io`.
 - `systemctl --user status carry-calories` checks the fallback server, which starts with the desktop session.
 - To record the installed app, unlock the iPhone and run `iphone/record.sh` from the project root.
+  To record only the screens where Gram moves, launch the app with `--showcase --gram`, then run `iphone/record.sh --export`.
   The showcase uses a synthetic breakfast recording, Apple on-device transcription, the configured API and a session-local Postgres table isolated from the personal diary.
   The script pulls the video over USB, adds the sample audio and relaunches the normal diary.
 
@@ -99,6 +100,8 @@ From `backend/`, `cargo test --release --locked --test photo -- --ignored` needs
 
 The opening scene plays once, and the gear next to Gram opens Settings → Replay the introduction.
 Settings → Appearance defaults to System, so Carry follows your iPhone's light or dark mode. Choose Light or Dark to keep that appearance in Carry, even when the phone switches. The choice stays on this iPhone.
+Gram blinks, breathes and looks at what you touch. He makes his full entrance on the first look each day and after three hours away, and glances up otherwise. After 20 quiet seconds he fidgets once, after 60 he rests and stops redrawing, and from 10 p.m. to 4 a.m. he dozes off until you touch the screen. With Reduce Motion on, only his wink remains.
+`GramRig.swift` holds the movement, `GramMotion.swift` runs it with the display, and `Gram.swift` draws his parts. The desktop still uses `Gram.png`.
 Settings also controls the draft refresh interval, private diagnostics, audio, connection checks, and log deletion.
 The latest 80 local activity lines include operation names, short session identifiers, response codes and timings, without meal text or audio.
 
