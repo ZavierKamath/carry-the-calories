@@ -143,6 +143,7 @@ struct Notebook: View {
             d.showingBook = stop == .recipes
             showSettings = stop == .settings
             tourPage = if case .intro(let page) = stop { page } else { nil }
+            if stop == .home { gram.begin(.arrive) }
           }
         } else if d.api.demo { await d.showcase() } else { d.api.event("app.opened") }
       }

@@ -106,7 +106,7 @@ private struct Cover: View {
           p.addCurve(
             to: CGPoint(x: travel + 31, y: 167), control1: CGPoint(x: travel * 0.45, y: 149),
             control2: CGPoint(x: travel * 0.64, y: 178))
-        }.trim(from: 0, to: x).stroke(
+        }.trim(from: 0, to: (24 + travel * x) / (24 + travel)).stroke(  // meets his pencil
           Color.pencil, style: StrokeStyle(lineWidth: 2.7, lineCap: .round))
         Gram(motion: gram).frame(width: 180, height: 160).rotationEffect(
           .degrees(still ? 0 : entered ? 0 : -14)

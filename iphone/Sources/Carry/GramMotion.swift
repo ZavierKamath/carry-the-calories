@@ -34,7 +34,8 @@ import UIKit.UIGestureRecognizerSubclass
     rig.sleepAfter = life.sleep == .soon ? 1.6 : 6
     switch life.sleep {
     case .never: rig.sleepy = false
-    case .late: rig.sleepy = GramLife.late(Calendar.current.component(.hour, from: Date()))
+    // The tour shows him awake at any hour, and asleep on the introduction's last page.
+    case .late: rig.sleepy = !Showcase.gram && GramLife.late(Calendar.current.component(.hour, from: Date()))
     case .soon: rig.sleepy = true
     }
     rig.begin(opening)
@@ -184,9 +185,14 @@ private final class TouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelega
 
 /// When Gram last saw you, to choose between his entrance and a glance.
 enum GramVisits {
-  private static let key = "gramLastSeen"
-  static func stamp() { UserDefaults.standard.set(Date(), forKey: key) }
+  private static let key = "gramSeen"
+  private static let recording = ProcessInfo.processInfo.arguments.contains("--showcase")
+  static func stamp() {
+    // A recording isn't you.
+    if !recording { UserDefaults.standard.set(Date(), forKey: key) }
+  }
   static func greeting() -> GramLife.Opening {
+    if recording { return .arrive }
     let last = UserDefaults.standard.object(forKey: key) as? Date
     defer { stamp() }
     return GramLife.greeting(now: Date(), last: last, calendar: .current)
