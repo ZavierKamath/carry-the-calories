@@ -36,7 +36,7 @@ From `desktop/`, run `cargo test --release --locked` for the unit and API tests.
 
 ## Change the diary by voice
 
-Use the main mic on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. The iPhone previews food names while you speak.
+Use **Say & snap** on iPhone, the **Dictate food** button shortcut, or Dictate or Ctrl+T on desktop. The iPhone previews food names while you speak.
 Desktop transcribes the recording when you finish.
 New food for the selected day opens the editable notebook, even if you name several foods, give calorie or protein labels, or repeat a past meal.
 Select a number to edit it or use Follow up to correct the draft.
@@ -65,7 +65,7 @@ From `backend/`, run `cargo test --release --locked --bin api` for offline voice
 
 ## Photos while dictating
 
-The main mic and **Dictate food** open the camera with the microphone on iPhone. Keep talking and tap the picture, press a volume button or press Camera Control to take a photo. A meal can have up to eight. Try these:
+**Say & snap** and **Dictate food** open the camera with the microphone on iPhone. Keep talking and tap the picture, press a volume button or press Camera Control to take a photo. A meal can have up to eight. Try these:
 
 - "I had this plate *(photo)* with 210 grams of chicken and all the veggies, but only half of the potatoes."
 - "Two of these *(photo of the nutrition label)*."

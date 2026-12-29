@@ -72,7 +72,7 @@ struct RecipeBook: View {
             d.showingBook = false
             Task { await d.begin(source: .recipe) }
           } label: {
-            NotebookLabel(title: "Dictate", mark: .mic)
+            NotebookLabel(title: "Say it", mark: .mic)
           }
           Spacer()
           Button {

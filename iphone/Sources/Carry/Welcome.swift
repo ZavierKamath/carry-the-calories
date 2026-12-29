@@ -132,7 +132,7 @@ private struct VoiceExample: View {
       Gram(role: .listening, motion: gram).frame(width: 84, height: 78)
       Text("Hi, I’m Gram.").font(.pantry(30)).lineLimit(1).minimumScaleFactor(0.70)
     }
-    Text("Tap Dictate and tell me what you ate. You can correct yourself as you go.")
+    Text("Tap Say & snap and tell me what you ate. You can correct yourself as you go.")
       .font(.gramBody).foregroundStyle(Color.muted).multilineTextAlignment(.center)
     VStack(alignment: .leading, spacing: 7) {
       Text("“Two eggs and toast…").font(.gram(22))

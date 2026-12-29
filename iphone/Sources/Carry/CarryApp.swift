@@ -298,9 +298,9 @@ struct Notebook: View {
                 Divider().overlay(Color.rule.opacity(0.6))
               }
               if items.isEmpty {
-                Text(d.loading ? "Opening your note…" : "Tap Dictate and say what you ate.").font(
+                Text(d.loading ? "Opening your note…" : "Say what you ate, and snap it if you like.").font(
                   .gramBody
-                ).foregroundStyle(Color.muted).frame(height: 104)
+                ).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(height: 104)
               }
             }.frame(minHeight: viewport.size.height, alignment: .top)
           }.refreshable { await d.refresh() }.scrollIndicators(.hidden)
@@ -372,19 +372,19 @@ struct Notebook: View {
       Button {
         Task { await d.begin() }
       } label: {
-        NotebookLabel(title: "Dictate", mark: .mic).font(.gramAction).lineLimit(1)
+        NotebookLabel(title: "Say & snap", mark: .mic).font(.gramAction).lineLimit(1)
           .minimumScaleFactor(0.78).foregroundStyle(Color.paper)
           .frame(maxWidth: .infinity).frame(height: 56)
           .background(Color.pencil, in: Capsule())
           .shadow(color: Color.pencil.opacity(0.22), radius: 0, y: 4)
-      }.accessibilityLabel("Dictate a meal")
+      }.accessibilityLabel("Say and snap a meal")
         .contextMenu {
           Button("Recipes", systemImage: "book.pages") {
             if d.past { d.select(d.date(0)) }
             d.notice = nil
             d.showingBook = true
           }
-          Button("Dictate recipe", systemImage: "mic.fill") {
+          Button("Say a recipe", systemImage: "mic.fill") {
             Task { await d.begin(source: .recipe) }
           }
           Button("Siri & Shortcuts", systemImage: "shortcuts") { showShortcuts = true }

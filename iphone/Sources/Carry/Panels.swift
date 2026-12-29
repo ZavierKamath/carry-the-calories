@@ -188,7 +188,7 @@ private struct FollowUp: View {
       .background(Color.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
     if let notice = d.notice { Text(notice).font(.gramNote).foregroundStyle(Color.rust) }
     if d.text.isEmpty {
-      Action(title: "Dictate reply") { Task { await d.dictateFollowUp() } }
+      Action(title: "Say it") { Task { await d.dictateFollowUp() } }
     } else {
       Action(title: "Review again") { Task { await d.finish() } }
         .disabled(d.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
