@@ -51,7 +51,9 @@ struct Viewfinder: View {
       .onTapGesture { d.snap() }
     }
     .ignoresSafeArea(edges: .top)
-    .onCameraCaptureEvent(isEnabled: d.stage == .listening, defaultSoundDisabled: true) { event in
+    .onCameraCaptureEvent(
+      isEnabled: d.stage == .listening && !d.choosing, defaultSoundDisabled: true
+    ) { event in
       if event.phase == .began { d.snap() }
     }
     .onChange(of: d.shutter) { _, _ in
@@ -61,6 +63,30 @@ struct Viewfinder: View {
     .sensoryFeedback(.impact(weight: .medium), trigger: d.shutter)
     .accessibilityElement(children: .ignore).accessibilityLabel("Take a photo")
     .accessibilityAddTraits(.isButton).accessibilityAction { d.snap() }
+    .overlay(alignment: .bottomTrailing) {
+      Button {
+        d.choosePhotos()
+      } label: {
+        LibraryIcon(size: 26).foregroundStyle(Color.white)
+          .frame(width: 54, height: 54).background(Color.black.opacity(0.45), in: Circle())
+          .contentShape(Circle())
+      }
+      .disabled(d.photoRoom == 0).opacity(d.photoRoom == 0 ? 0.4 : 1)
+      .accessibilityLabel("Choose from your photos")
+      .padding(.trailing, 26).padding(.bottom, 57)
+    }
+  }
+}
+
+struct LibraryIcon: View {
+  var size: CGFloat = 21
+  @Environment(Diary.self) private var d
+  var body: some View {
+    if d.arriving > 0 {
+      ProgressView().tint(nil).frame(width: size, height: size)
+    } else {
+      NotebookIcon(mark: .photos, size: size)
+    }
   }
 }
 

@@ -4,6 +4,7 @@ import ImageIO
 import UIKit
 
 struct Snap: Identifiable {
+  static let most = 8
   let id = UUID()
   let jpeg: Data
   let image: UIImage
@@ -27,6 +28,22 @@ struct Snap: Identifiable {
           x: (size.width - fill.width) / 2, y: (size.height - fill.height) / 2, width: fill.width,
           height: fill.height))
     }
+  }
+}
+
+// A photo from the library in the same form as one from the camera. Encoding it again also
+// leaves out the location and other details stored with the original.
+enum LibraryPhoto {
+  static func jpeg(_ data: Data) -> Data? {
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: Camera.edge,
+    ]
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    else { return nil }
+    return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
   }
 }
 

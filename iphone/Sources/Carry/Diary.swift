@@ -165,6 +165,14 @@ enum DictationSource { case mainMic, recipe }
   private(set) var camera: Camera?
   private(set) var snaps: [Snap] = []
   private(set) var shutter = 0
+  // The photo library is open over the dictation, which carries on underneath.
+  var choosing = false
+  // Chosen photos still loading, perhaps from iCloud.
+  private(set) var arriving = 0
+  private var arrivals: [Task<Void, Never>] = []
+  private var chosenAt: Double?
+  var photoRoom: Int { max(0, Snap.most - snaps.count - arriving) }
+  var canAttach: Bool { stage == .listening && source == .mainMic && !followingUp }
   // Live rows that come from a photo alone.
   private(set) var seen: Set<UUID> = []
   // Saved photos by the diary row that shows them.
@@ -284,7 +292,7 @@ enum DictationSource { case mainMic, recipe }
     if prints != next { prints = next }
   }
   func snap() {
-    guard stage == .listening, let camera, let speech, snaps.count < 8 else { return }
+    guard stage == .listening, !choosing, let camera, let speech, photoRoom > 0 else { return }
     let current = session
     let time = speech.moment
     shutter += 1
@@ -296,10 +304,38 @@ enum DictationSource { case mainMic, recipe }
       }
     }
   }
+  func choosePhotos() {
+    guard canAttach, photoRoom > 0 else { return }
+    // Mark the word that prompted it, however long the choice takes.
+    chosenAt = speech?.moment
+    choosing = true
+  }
+  func attach(_ loads: [@Sendable () async -> Data?]) {
+    let loads = loads.prefix(photoRoom)
+    guard canAttach, !loads.isEmpty else { return }
+    let current = session
+    let time = chosenAt
+    arriving += loads.count
+    arrivals.append(
+      Task {
+        for load in loads {
+          let snap = await load().flatMap { Snap(jpeg: $0, time: time) }
+          guard session == current else { return }
+          arriving -= 1
+          if let snap {
+            keep(snap)
+          } else {
+            notice = "A photo couldn't be opened, so it was left out."
+          }
+        }
+      })
+  }
   private func keep(_ snap: Snap) {
     // A tap on Finish can beat the frame by a few milliseconds.
     guard stage == .listening || stage == .checking else { return }
-    snaps.append(snap)
+    // A chosen photo can load after a later one was taken. Marks follow the order of the words.
+    let place = snaps.firstIndex { ($0.time ?? .infinity) > (snap.time ?? .infinity) }
+    snaps.insert(snap, at: place ?? snaps.endIndex)
     text = PhotoMark.text(spoken, photos: snaps.map(\.time))
     uploads[snap.id] = upload(snap)
   }
@@ -472,6 +508,11 @@ enum DictationSource { case mainMic, recipe }
     seen = []
     for upload in uploads.values { upload.cancel() }
     uploads = [:]
+    for arrival in arrivals { arrival.cancel() }
+    arrivals = []
+    arriving = 0
+    choosing = false
+    chosenAt = nil
     tick?.cancel()
     stage = .idle
     text = ""
@@ -638,7 +679,9 @@ enum DictationSource { case mainMic, recipe }
         try await mic.stop()
         camera = nil
       }
+      for arrival in arrivals { await arrival.value }
       guard session == current else { return }
+      arrivals = []
       if !followingUp { text = PhotoMark.complete(text, count: snaps.count) }
       guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
         throw Problem("I didn't hear anything. Type it below or try again.")

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Draw in a 24-point square, with the same round pen ends as Gram's underline.
 struct NotebookIcon: View {
-  enum Mark { case page, past, pencil, recipes, mic, settings, close, check, replay, plus, back, camera }
+  enum Mark { case page, past, pencil, recipes, mic, settings, close, check, replay, plus, back, camera, photos }
   let mark: Mark
   var size: CGFloat = 21
   @Environment(\.colorScheme) private var colorScheme
@@ -99,6 +99,11 @@ struct NotebookIcon: View {
         stroke([(8, 7), (9.8, 3.8), (14.4, 3.6), (16, 7)])
         ctx.stroke(
           Path(ellipseIn: CGRect(x: 8.2, y: 9.8, width: 7.6, height: 7.6)), with: ink, style: line)
+      case .photos:
+        round(CGRect(x: 2.5, y: 6.5, width: 15.5, height: 14.5), 2.5)
+        stroke([(6.5, 3), (19, 2.8), (21.5, 5), (21.5, 16.5)])
+        stroke([(3.5, 18), (8, 12.8), (11.5, 16.4), (13.6, 14.4), (17, 17.6)])
+        ctx.fill(Path(ellipseIn: CGRect(x: 12, y: 9, width: 3, height: 3)), with: ink)
       case .close:
         stroke([(5, 5), (19, 18.5)])
         stroke([(18, 4.5), (5, 19)])

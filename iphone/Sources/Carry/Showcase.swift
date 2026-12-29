@@ -72,6 +72,12 @@ import SwiftUI
 @MainActor enum Showcase {
   static let live = ProcessInfo.processInfo.arguments.contains("--live")
   static let photos = ProcessInfo.processInfo.arguments.contains("--photos")
+  // Adds `photo.jpg` as if chosen from the library, or with `--live` opens the real library
+  // for a few seconds to check that the microphone keeps going.
+  static let library = ProcessInfo.processInfo.arguments.contains("--library")
+  static func chosen() async -> Data? {
+    file("photo.jpg").flatMap { try? Data(contentsOf: $0) }.flatMap(LibraryPhoto.jpeg)
+  }
   private static func file(_ name: String) -> URL? {
     let url = WindowCapture.directory.appendingPathComponent(name)
     return FileManager.default.fileExists(atPath: url.path) ? url : nil
@@ -135,11 +141,21 @@ extension Diary {
       mark("Dictation \(offset)")
       if Showcase.photos || Showcase.live {
         await wait(2.2)
-        snap()
+        if Showcase.library && !Showcase.live {
+          attach([Showcase.chosen])
+        } else {
+          snap()
+        }
       }
       await meal.value
       var heard = ""
       if Showcase.live {
+        if Showcase.library {
+          await wait(1)
+          choosePhotos()
+          await wait(7)
+          choosing = false
+        }
         await wait(9)
         heard = " photos \(snaps.count) heard \(text)"
         await finish()

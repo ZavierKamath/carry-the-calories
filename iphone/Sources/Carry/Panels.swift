@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct Action: View {
@@ -200,6 +201,7 @@ private struct FollowUp: View {
 struct VoicePanel: View {
   @Environment(Diary.self) private var d
   @State private var editingRecipe: Recipe?
+  @State private var chosen: [PhotosPickerItem] = []
   @State private var correction: String?
   @FocusState private var typing: ReviewField?
   @State private var invalid = false
@@ -267,7 +269,7 @@ struct VoicePanel: View {
         }.defaultScrollAnchor(d.text.isEmpty ? .top : .bottom).scrollIndicators(.hidden)
           .frame(height: 78)
         if d.draft.isEmpty {
-          Text("Tap the picture or press a volume button to take a photo.")
+          Text("Tap the picture or press a volume button to take a photo, or choose one you already have.")
             .font(.gramLabel).foregroundStyle(Color.muted).multilineTextAlignment(.center)
             .frame(maxWidth: .infinity).frame(height: 120)
         }
@@ -277,6 +279,17 @@ struct VoicePanel: View {
             maxWidth: .infinity, minHeight: 64, alignment: .leading)
         PencilLine(transcript: d.text, checking: d.stage == .checking, role: .listening)
           .frame(height: 90)
+        // The camera view has its own button.
+        if d.canAttach {
+          Button {
+            d.choosePhotos()
+          } label: {
+            HStack(spacing: 6) {
+              LibraryIcon()
+              Text("Choose from your photos")
+            }.font(.gramLabel).foregroundStyle(Color.pencil).frame(minHeight: 44)
+          }.disabled(d.photoRoom == 0).opacity(d.photoRoom == 0 ? 0.4 : 1)
+        }
       } else if typing == nil && !notebook {
         PencilLine(role: .chef, corrected: correction != nil)
           .frame(height: 82)
@@ -392,6 +405,18 @@ struct VoicePanel: View {
         Text(privacy).font(.gramNote).foregroundStyle(Color.muted)
       }
     }.panel().disabled(d.saving)
+      .photosPicker(
+        isPresented: $d.choosing, selection: $chosen, maxSelectionCount: max(1, d.photoRoom),
+        selectionBehavior: .ordered, matching: .images
+      )
+      .onChange(of: chosen) { _, items in
+        guard !items.isEmpty else { return }
+        chosen = []
+        d.attach(
+          items.map { item in
+            { (try? await item.loadTransferable(type: Data.self)).flatMap(LibraryPhoto.jpeg) }
+          })
+      }
       .toolbar {
         ToolbarItemGroup(placement: .keyboard) {
           if typing != nil {
