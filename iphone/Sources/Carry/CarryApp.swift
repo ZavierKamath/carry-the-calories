@@ -298,9 +298,9 @@ struct Notebook: View {
                 Divider().overlay(Color.rule.opacity(0.6))
               }
               if items.isEmpty {
-                Text(d.loading ? "Opening your note…" : "Say what you ate, and snap it if you like.").font(
+                Text(d.loading ? "Opening your note…" : "Say what you ate. Snap it if you like.").font(
                   .gramBody
-                ).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(height: 104)
+                ).foregroundStyle(Color.muted).frame(height: 104)
               }
             }.frame(minHeight: viewport.size.height, alignment: .top)
           }.refreshable { await d.refresh() }.scrollIndicators(.hidden)
